@@ -16,15 +16,26 @@ Referência anterior à revisão da engine em aim-preview.png. Freeplay entrou n
 node pistols-test.cjs passou no Edge. No Mirante, o teste pegou cada pistola no chão, verificou a baixa de uma bala, aguardou recarga completa e capturou inspeção e terceira pessoa. Capacidades observadas de 20 e 12. Evidências em Glock-18-idle.png, Glock-18-reload.png, Glock-18-inspect.png, Glock-18-world.png e equivalentes USP-S. node lab-test.cjs Viewmodel passou com as duas opções, registradas em lab-Glock-18.png e lab-USP-S.png. As capturas foram inspecionadas. O teste de simulação confere 14 armas e a seleção por ângulo nas quatro arenas. node deploy-test.cjs passou. O manifesto privado foi regenerado. Não há validação de equivalência quadro a quadro.
 npm test passou após a atualização do arsenal, incluindo o encerramento da partida em 5 a 0 e a limpeza da sala após desconexão.
 
-## Preparação GitHub, Netlify, Steam e Firebase
+## Preparação inicial (autenticação substituída pela integração Worker abaixo)
 
-- `npm test` passou com Node 24 e Edge, incluindo a escolha de rounds no pré-sala, criação/entrada autenticada por token de teste, espera do segundo jogador e bloqueio de saída voluntária antes do fim. O teste de rede encerrou 5 rounds, verificou snapshots comuns, desconexão, cleanup e abertura de outra sala.
-- `npm run build` e `node deploy-test.cjs` passaram. O teste isolado confirmou CORS, rejeição de login sem Firebase configurado, salas com autenticação e origem HTTPS. `dist/site` contém apenas HTML, CSS, JS, configuração e licenças; nenhum servidor, teste, VPK ou pacote privado.
+- Os testes e o fluxo Steam descritos nesta seção pertencem à implementação anterior com HMAC/Firebase Admin e não validam a integração atual; consulte a seção seguinte.
+- O build de site isolado e a permanência das salas autenticadas foram validados naquela versão. `dist/site` continua restrito a HTML, CSS, JS, configuração e licenças.
 - Build de Netlify com `NETLIFY=true` e URL HTTPS de exemplo injetou corretamente o backend em `config.js`. O build padrão posterior e o teste de deploy isolado também passaram.
-- `npm audit` reportou zero vulnerabilidades após atualizar Firebase Admin.
+- `npm audit` reportou zero vulnerabilidades naquela versão após atualizar Firebase Admin.
 - Uma execução inicial de deploy detectou a chamada incompleta do helper CORS; a suíte Edge depois identificou os ajustes necessários para token no teste visual e uma asserção de forfeit mal desestruturada. Os três pontos foram corrigidos antes da execução final aprovada.
-- A integração externa real com Steam e Firestore não foi executada: falta configurar a chave JSON privada da conta de serviço Firebase no Render. O JSON de configuração web enviado não substitui essa chave.
-- Aproximação de identidade: o Firestore guarda Steam ID e horário do último login; não consultamos perfil público, avatar ou nome Steam. Sessão própria do jogo expira em sete dias.
+- A integração externa real com Steam e Firestore não foi executada naquela versão.
+- O pacote local de modelos continuou sendo importado pelo jogador e deliberadamente não foi publicado.
+
+## Login pelo Worker Cloudflare e Firebase Auth
+
+- Node 24.22.1. `npm run build`, `npm test` e `node deploy-test.cjs` passaram após atualizar Firebase Web SDK para 13.5.1. `npm audit` passou sem vulnerabilidades; a auditoria anterior identificou 4 alertas altos na árvore Firebase 12, corrigidos pela atualização.
+- Edge executou o teste visual do jogo e validou o botão Steam: verifier de 32 bytes armazenado em sessionStorage, challenge SHA-256 enviado ao `/login`, e retorno de navegação sem simular uma sessão autenticada. O teste unitário também verificou remoção do `steam_code`, preservação dos outros fragmentos e correspondência exata do challenge.
+- Testes locais validaram assinaturas RS256 com chave efêmera exclusiva de teste, `aud`, `iss`, SteamID64, expiração e rejeição de assinatura alterada. Testes WebSocket criaram e finalizaram salas com tokens Firebase de teste; esses tokens não são credenciais de produção.
+- O servidor só aceita o endpoint de certificados local de teste quando `NODE_ENV=test`; no ambiente normal usa exclusivamente os certificados públicos oficiais do Firebase.
+- O teste de deploy confirmou o pacote Netlify enxuto e sala em duas conexões com validação Firebase. VPKs e pacote privado não foram incluídos.
+- Uma primeira execução da suíte parou porque `keyboard-test.cjs` clicava no botão de entrada enquanto o carregamento ainda o mantinha desabilitado. O teste passou a aguardar o estado habilitado; a suíte completa passou na reexecução.
+- Não houve chamada real ao Worker, login Steam, troca de código ou Firestore remoto. As regras `firestore.rules` precisam ser publicadas no projeto `clutch-score`; validar a conta real após o deploy permanece pendente.
+- Aproximações/limites: o perfil mínimo contém apenas SteamID64 e timestamp de criação; nome/avatar Steam não são importados. O servidor consulta certificados públicos Firebase e não mantém sessão de longa duração própria.
 - O pacote local de modelos continua sendo importado pelo jogador e deliberadamente não é publicado. As salas continuam em memória e não têm reconexão após queda do processo.
 ## Testes de modos de disparo e da interface Panorama
 

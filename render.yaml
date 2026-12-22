@@ -13,11 +13,7 @@ services:
         value: 0.0.0.0
       - key: FRONTEND_ORIGIN
         value: https://clutch-score.netlify.app
-      - key: PUBLIC_ORIGIN
-        sync: false
-      - key: SESSION_SECRET
-        generateValue: true
-      - key: FIREBASE_SERVICE_ACCOUNT
-        sync: false
+      - key: FIREBASE_PROJECT_ID
+        value: clutch-score
       - key: ADMIN_KEY
         sync: false

@@ -16,11 +16,11 @@ Os gráficos dos laboratórios têm cenários predefinidos. O teste com a câmer
 
 ## Publicação Netlify e autenticação
 
-- Steam OpenID e gravação no Firestore dependem de `PUBLIC_ORIGIN`, `FRONTEND_ORIGIN`, `SESSION_SECRET` e da chave JSON privada `FIREBASE_SERVICE_ACCOUNT` no backend. Sem esses segredos, o endpoint de login responde 503 e não é possível concluir o login real.
-- A configuração web Firebase (`apiKey`, `authDomain` etc.) não concede acesso administrativo ao Firestore e não deve ser usada como chave de serviço.
-- O fluxo real Steam → Firestore não foi testado contra credenciais de produção; testes usam tokens locais assinados.
+- O cliente implementa o contrato do Worker publicado e a validação local cobre PKCE, limpeza do fragmento e Firebase ID tokens assinados por chave efêmera de teste. A troca real Steam/Worker/Firebase ainda precisa ser verificada após o deploy; nenhuma chamada foi feita ao Worker neste ambiente.
+- Publique `firestore.rules` no projeto `clutch-score`. Até as regras serem publicadas, o login Firebase pode funcionar, mas o perfil Firestore pode falhar. As regras deixam leituras/escritas sensíveis negadas por padrão e nunca permitem gravações do cliente em rankings, resultados ou estatísticas.
+- O servidor de partidas busca certificados públicos do Firebase. Se o endpoint de certificados estiver indisponível e não houver chave válida em cache, a validação de novas conexões falha explicitamente até o serviço voltar.
 - O site publicado não contém o pacote privado de modelos. Cada jogador ainda precisa importá-lo localmente; VPKs e `data/assets-locais` ficam excluídos do Git e da saída do build.
-- O backend é uma instância com salas em memória. Reinício ou suspensão encerra partidas, e não há retomada/reconexão. O plano gratuito do provedor pode suspender o processo quando ocioso.
+- O servidor de salas é uma instância com salas em memória. Reinício ou suspensão encerra partidas, e não há retomada/reconexão. Um plano de hospedagem gratuito pode suspender o processo quando ocioso.
 ## HUD após as partições 541 e 514
 
 A estrutura dos cinco painéis e medidas foram extraídas dos arquivos do Panorama. Não há execução do runtime Panorama no navegador. Tipografia, gradientes, animações, efeitos e disposição responsiva são adaptações. A arena usa radar de colisões, placar X1 e tempo crescente. O valor secundário é capacidade do carregador, pois o jogo não limita as reservas. Os recursos ammo_burst, ammo_fullauto e alguns ícones de reserva não estão presentes nas partes 471, 491 e 463 ausentes. Os ícones bullet_burst_on, bullet_burst_off e bullet_auto disponíveis no pacote são usados para os modos.

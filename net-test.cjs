@@ -1,15 +1,9 @@
 const assert=require('node:assert/strict'),WS=require('ws'),{once}=require('events')
-const {createSessionToken}=require('./steam-auth.cjs')
+const {startFirebaseCertServer}=require('./firebase-test-auth.cjs')
 const port=3198
-const secret='net-test-session-secret-with-at-least-32-characters'
-const proc=require('child_process').spawn(process.execPath,['server.cjs'],{windowsHide:true,env:{...process.env,HOST:'127.0.0.1',PORT:String(port),SESSION_SECRET:secret}})
+const procOptions={windowsHide:true}
 const clients=[]
-const tokens=[
- createSessionToken('76561198000000001',secret),
- createSessionToken('76561198000000002',secret),
- createSessionToken('76561198000000003',secret),
- createSessionToken('76561198000000004',secret)
-]
+let tokens=[]
 function next(ws,accept){
  return new Promise((resolve,reject)=>{
    const timer=setTimeout(()=>{ws.off('message',check);reject(Error('WS timeout '+String(accept)))},40000)
@@ -29,12 +23,18 @@ async function client(index){
  return socket
 }
 ;(async()=>{
+ const certs=await startFirebaseCertServer()
+ const proc=require('node:child_process').spawn(process.execPath,['server.cjs'],{
+   ...procOptions,
+   env:{...process.env,NODE_ENV:'test',HOST:'127.0.0.1',PORT:String(port),FIREBASE_TEST_CERTS_URL:certs.url}
+ })
  try{
  await once(proc.stdout,'data')
  const anonymous=await client()
  anonymous.send(JSON.stringify({create:true,map:0,rounds:5}))
  assert.match((await next(anonymous,m=>m.error)).error,/Entre com Steam/)
  anonymous.terminate()
+ tokens=Array.from({length:4},(_,i)=>certs.createToken('7656119800000000'+(i+1)))
  const a=await client(0),b=await client(1)
  const send=(s,o)=>s.send(JSON.stringify(o))
  send(a,{create:true,map:3,rounds:5,token:a.token})
@@ -70,7 +70,9 @@ async function client(index){
  assert.equal(final.snap.over,true)
  assert.equal(final.snap.winner,0)
  assert.deepEqual(final.snap.score,[1,0])
- console.log('Rounds, Steam auth, full room, forfeit, snapshots and room cleanup OK')
- }finally{clients.forEach(s=>s.terminate());proc.kill()}
+ console.log('Firebase ID token auth, rounds, full room, forfeit, snapshots and room cleanup OK')
+ }finally{
+   clients.forEach(s=>s.terminate());proc.kill();await once(proc,'exit');await certs.close()
+ }
 })()
 

@@ -19,8 +19,10 @@ Os dados importados governam o tempo de saque e as capacidades de zoom e rajada.
 
 ## Publicação web e contas
 
-O cliente estático agora é gerado separadamente em `dist/site`; `netlify.toml` publica somente esse diretório. `render.yaml` mantém o backend Node/WebSocket separado, com Steam OpenID e persistência de contas via Firebase Admin/Firestore. O Firebase Admin foi atualizado e o audit de dependências de produção passou sem alertas.
+O cliente estático fica em `dist/site`; `netlify.toml` publica somente esse diretório. O Worker Cloudflare já existente é o único backend de autenticação. O cliente usa PKCE, Firebase Auth e Firestore; o servidor de salas valida Firebase ID tokens por certificados públicos, sem Firebase Admin ou segredo de serviço.
 
-As salas exigem token Steam, têm pré-sala com 5, 10, 13 ou 16 rounds e ficam numa tela de espera até o segundo jogador entrar. O servidor controla o total de rounds e o fim de partida; Esc não devolve um jogador de uma sala ativa ao lobby, e desconexão durante jogo conta como desistência para o adversário.
+As salas exigem Firebase ID token, têm pré-sala com 5, 10, 13 ou 16 rounds e ficam numa tela de espera até o segundo jogador entrar. O servidor controla o total de rounds e o fim de partida; Esc não devolve um jogador de uma sala ativa ao lobby, e desconexão durante jogo conta como desistência para o adversário.
 
-Testes locais de build, pacote isolado, simulação e dois clientes Edge passaram. Para publicar: configure `FIREBASE_SERVICE_ACCOUNT` e `PUBLIC_ORIGIN` no Render, então `CLUTCH_SERVER_URL` na Netlify. O pacote web de configuração Firebase recebido não contém a chave privada necessária ao servidor. Nenhum segredo foi adicionado ao código. As contas reais Steam/Firestore ainda aguardam a configuração desses segredos.
+Integração implementada nos fontes. Antes de declarar o deploy real validado, publicar `firestore.rules`, atualizar o servidor de salas com `FRONTEND_ORIGIN` e `FIREBASE_PROJECT_ID`, configurar `CLUTCH_SERVER_URL` na Netlify e testar o fluxo com uma conta Steam real. Não foi feita chamada ao Worker nem login real neste ambiente.
+
+Verificação local em Node 24.22.1: `npm run build`, `npm test` e `node deploy-test.cjs` passaram. A auditoria inicial sinalizou quatro vulnerabilidades altas na árvore do Firebase SDK 12; atualizado para Firebase 13.5.1 e nova auditoria passou sem vulnerabilidades. A primeira suíte teve um timeout transitório de carregamento em `keyboard-test.cjs`; o teste agora aguarda a habilitação do botão e a reexecução passou. Ver [VALIDATION.md](./VALIDATION.md).

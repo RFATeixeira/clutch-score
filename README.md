@@ -31,17 +31,17 @@ node dist/server.cjs
 
 O build também atualiza a versão offline na raiz. O comando `npm start` na raiz usa o servidor local e o último cliente compilado. Para conferir o mesmo pacote que irá para produção, rode `node dist/server.cjs` ou execute `npm start` dentro de `dist`.
 
-### GitHub, Netlify, Render e Firebase
+### GitHub, Netlify, Render, Steam e Firebase
 
-A Netlify publica somente `dist/site` (HTML, CSS, cliente compilado, configuração e licenças); testes, ferramentas, servidor, arquivos privados e dados locais ficam fora do site. O WebSocket e a simulação autoritativa precisam de um processo Node persistente, por isso o backend acompanha o blueprint `render.yaml`. As salas existem em memória e terminam se o processo reiniciar. Configure uma única instância do backend.
+A Netlify publica somente `dist/site` (HTML, CSS, cliente compilado, configuração e licenças); testes, ferramentas, servidor, arquivos privados e dados locais ficam fora do site. O WebSocket e a simulação autoritativa precisam de um processo Node persistente, por isso o servidor de salas acompanha o blueprint `render.yaml`. A autenticação Steam continua no Worker já publicado, sem outro backend de autenticação. As salas existem em memória e terminam se o processo reiniciar. Configure uma única instância do servidor de salas.
 
-1. Crie um projeto Firebase, habilite o Firestore e gere uma chave de conta de serviço. A chave privada é usada somente pelo backend. Não use nem publique credenciais de serviço no GitHub, Netlify ou no cliente.
-2. No Render, crie o serviço pelo blueprint deste repositório. Defina `FIREBASE_SERVICE_ACCOUNT` com o JSON da conta de serviço como segredo. `SESSION_SECRET` deve ter ao menos 32 caracteres aleatórios. Depois de criado, configure `PUBLIC_ORIGIN` com a origem HTTPS do serviço Render, sem barra final. `FRONTEND_ORIGIN` já aponta para `https://clutch-score.netlify.app`.
-3. Na Netlify, importe o repositório e use o `netlify.toml`. Defina `CLUTCH_SERVER_URL` como a origem HTTPS do serviço Render, sem barra final, e faça um novo deploy. O build recusa publicar se essa URL estiver ausente.
-4. O login usa Steam OpenID e retorna à origem Netlify. Não é necessário Steam App ID. O Steam ID da conta e a data do último login são gravados no Firestore; o backend emite uma sessão temporária de sete dias para o multiplayer.
-5. Se mudar o domínio do site, atualize `FRONTEND_ORIGIN` no Render e faça novo deploy da Netlify. Se mudar o domínio do servidor, atualize `PUBLIC_ORIGIN` no Render e `CLUTCH_SERVER_URL` na Netlify.
+1. Use o projeto Firebase `clutch-score`, habilite Authentication e Firestore, e publique as regras de `firestore.rules`. Nenhuma chave de conta de serviço é necessária. O login oficial Steam e o endpoint de troca permanecem no Worker `steam-auth.r-teixeira.workers.dev`.
+2. No Render, crie/atualize o servidor de salas pelo blueprint. `FRONTEND_ORIGIN` deve corresponder exatamente ao domínio Netlify; `FIREBASE_PROJECT_ID` é `clutch-score`. Não configure `FIREBASE_SERVICE_ACCOUNT`, `SESSION_SECRET` nem um segundo fluxo Steam.
+3. Na Netlify, use o `netlify.toml` e defina `CLUTCH_SERVER_URL` como a origem HTTPS do servidor de salas, sem barra final; o build recusa publicar se essa URL estiver ausente.
+4. O botão Steam gera PKCE no navegador, encaminha ao Worker e troca `steam_code` por Firebase Custom Token. O UID autenticado precisa corresponder ao SteamID64 em string. O servidor de salas valida o Firebase ID token com certificados públicos. O Firestore cria apenas `players/{SteamID64}` quando ausente, sem sobrescrever dados existentes; o cliente não pode gravar rankings, resultados ou estatísticas.
+5. Se mudar o domínio do site, atualize `FRONTEND_ORIGIN` no servidor de salas e a URL de retorno configurada no Worker. Se mudar o domínio do servidor de salas, atualize `CLUTCH_SERVER_URL` na Netlify.
 
-O Node deve ser 22 ou superior (o deploy usa Node 24). O servidor escuta em `PORT`, aceita HTTP e WebSocket na mesma porta e expõe `GET /healthz`. `PUBLIC_ORIGIN` é a origem pública do backend; `FRONTEND_ORIGIN` é a origem permitida para o navegador. `ADMIN_KEY` é opcional e habilita o editor de mapas.
+O Node deve ser 22 ou superior (o deploy usa Node 24). O servidor escuta em `PORT`, aceita HTTP e WebSocket na mesma porta e expõe `GET /healthz`. `FRONTEND_ORIGIN` é a origem permitida para o navegador. `ADMIN_KEY` é opcional e habilita o editor de mapas.
 
 Os modelos e ícones extraídos de recursos locais continuam privados e não são enviados ao GitHub nem publicados em `dist/site`. Para jogar a versão hospedada, cada jogador precisa selecionar seu próprio pacote local de modelos na tela inicial. Não inclua VPKs, `data/assets-locais`, arquivos `.env` ou chaves de serviço no deploy.
 

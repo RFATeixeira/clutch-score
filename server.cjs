@@ -6,26 +6,13 @@ const envFile=paths.join(__dirname,'.env')
 if(fs.existsSync(envFile))process.loadEnvFile(envFile)
 const production=!development&&(bundled||process.env.NODE_ENV==='production'||!!process.env.PORT&& !process.env.HOST)
 const sim=require('./sim.cjs'),key=process.env.ADMIN_KEY||(production?null:crypto.randomBytes(12).toString('hex'))
-const {createSessionToken,verifySessionToken,steamIdFromOpenId}=require('./steam-auth.cjs')
+const {verifyFirebaseIdToken}=require('./firebase-token.cjs')
+const firebaseProjectId=process.env.FIREBASE_PROJECT_ID||'clutch-score'
+const firebaseTestCertsUrl=process.env.NODE_ENV==='test'?process.env.FIREBASE_TEST_CERTS_URL:undefined
 const port=Number(process.env.PORT||3080)
 const host=process.env.HOST||(production?'0.0.0.0':'127.0.0.1')
-const backendOrigin=process.env.PUBLIC_ORIGIN?new URL(process.env.PUBLIC_ORIGIN).origin:null
-const frontendOrigin=process.env.FRONTEND_ORIGIN?new URL(process.env.FRONTEND_ORIGIN).origin:backendOrigin
-const sessionSecret=process.env.SESSION_SECRET||''
+const frontendOrigin=process.env.FRONTEND_ORIGIN?new URL(process.env.FRONTEND_ORIGIN).origin:null
 const roomRounds=[5,10,13,16]
-let accountStore
-if(process.env.FIREBASE_SERVICE_ACCOUNT){
- const {initializeApp,cert,getApps}=require('firebase-admin/app')
- const {getFirestore,FieldValue}=require('firebase-admin/firestore')
- try{
-   const serviceAccount=JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT)
-   const app=getApps()[0]||initializeApp({credential:cert(serviceAccount)})
-   accountStore={db:getFirestore(app),FieldValue}
- }catch(error){
-   console.error('Firebase initialization failed:',error)
-   throw error
- }
-}
 const dataDir=paths.resolve(__dirname,process.env.DATA_DIR||(production?'data':'.'))
 const arenaPath=i=>paths.join(dataDir,'arena'+i+'.json')
 const maps=sim.names.map((_,i)=>i!==3&&fs.existsSync(arenaPath(i))?JSON.parse(fs.readFileSync(arenaPath(i))):sim.arena(i))
@@ -35,10 +22,7 @@ const allowed=['/index.html','/editor.js','/game.css','/config.js']
 if(!development)for(const file of allowed)pages.set(file,fs.readFileSync(paths.join(__dirname,file)))
 const manifest=paths.join(__dirname,'data','assets-locais','assets.json')
 const localAssets=!bundled&&fs.existsSync(manifest)?JSON.parse(fs.readFileSync(manifest,'utf8')):{}
-const steamStates=new Map()
 const hostOrigin=req=>(req.socket.encrypted?'https://':'http://')+(req.headers.host||'')
-const backendForRequest=req=>backendOrigin||(!production?hostOrigin(req):null)
-const frontendForRequest=req=>frontendOrigin||(!production?hostOrigin(req):null)
 const allowedOrigin=req=>{
  const origin=req.headers.origin
  if(!origin)return false
@@ -53,87 +37,11 @@ function setCors(req,res){
  res.setHeader('Vary','Origin')
  return true
 }
-function authConfigured(req){
- return !!(accountStore&&sessionSecret.length>=32&&backendForRequest(req)&&frontendForRequest(req))
-}
-async function steamCallback(req,res,url,end){
- if(!authConfigured(req))return end(503,'Steam/Firebase auth is not configured.')
- const state=url.searchParams.get('state')
- const pending=state&&steamStates.get(state)
- if(!pending||pending.expires<Date.now())return end(400,'Steam login expired. Please try again.')
- steamStates.delete(state)
- const backend=backendForRequest(req),front=frontendForRequest(req)
- const callback=new URL('/auth/steam/callback',backend)
- callback.searchParams.set('state',state)
- const steamId=steamIdFromOpenId(url.searchParams)
- if(!steamId||url.searchParams.get('openid.return_to')!==callback.toString())
-   return end(400,'Steam identity response is invalid.')
- const verification=new URLSearchParams()
- for(const [name,value] of url.searchParams)if(name.startsWith('openid.'))verification.set(name,value)
- verification.set('openid.mode','check_authentication')
- let response
- try{
-   response=await fetch('https://steamcommunity.com/openid/login',{
-     method:'POST',
-     headers:{'Content-Type':'application/x-www-form-urlencoded'},
-     body:verification,
-     signal:AbortSignal.timeout(8000)
-   })
- }catch(error){
-   console.error('Steam identity verification failed:',error)
-   return end(502,'Steam verification is temporarily unavailable.')
- }
- if(!response.ok||!/^is_valid:true\s*$/m.test(await response.text()))
-   return end(401,'Steam identity could not be verified.')
- try{
-   const record=accountStore.db.collection('steamAccounts').doc(steamId)
-   await record.set({
-     steamId,
-     provider:'steam',
-     lastLoginAt:accountStore.FieldValue.serverTimestamp()
-   },{merge:true})
- }catch(error){
-   console.error('Firebase account write failed:',error)
-   return end(503,'Firebase account storage is unavailable.')
- }
- const token=createSessionToken(steamId,sessionSecret)
- const redirect=new URL('/',front)
- redirect.hash='steamToken='+encodeURIComponent(token)
- res.writeHead(303,{Location:redirect.toString(),'Cache-Control':'no-store'})
- res.end()
-}
 const server=http.createServer((req,res)=>{
  const cors=setCors(req,res)
  const end=(status,msg,type='text/plain')=>{res.writeHead(status,{'Content-Type':type+';charset=utf-8','Cache-Control':'no-store'});res.end(msg)}
  let path=req.url.split('?')[0]
  if(req.method==='OPTIONS')return cors?end(204,''):end(403,'Origin not allowed.')
- if(path==='/auth/steam/start'){
-   if(req.method!=='GET')return end(405,'Method not allowed.')
-   if(!authConfigured(req))return end(503,'Steam/Firebase auth is not configured.')
-   const state=crypto.randomBytes(24).toString('hex'),backend=backendForRequest(req)
-   steamStates.set(state,{expires:Date.now()+5*60*1000})
-   for(const [key,value] of steamStates)if(value.expires<Date.now())steamStates.delete(key)
-   const callback=new URL('/auth/steam/callback',backend)
-   callback.searchParams.set('state',state)
-   const login=new URL('https://steamcommunity.com/openid/login')
-   for(const [name,value] of Object.entries({
-     'openid.ns':'http://specs.openid.net/auth/2.0',
-     'openid.mode':'checkid_setup',
-     'openid.return_to':callback.toString(),
-     'openid.realm':backend+'/',
-     'openid.identity':'http://specs.openid.net/auth/2.0/identifier_select',
-     'openid.claimed_id':'http://specs.openid.net/auth/2.0/identifier_select'
-   }))login.searchParams.set(name,value)
-   res.writeHead(302,{Location:login.toString(),'Cache-Control':'no-store'});res.end();return
- }
- if(path==='/auth/steam/callback'){
-   if(req.method!=='GET')return end(405,'Method not allowed.')
-   steamCallback(req,res,new URL(req.url,'http://localhost'),end).catch(error=>{
-     console.error('Steam login callback failed:',error)
-     if(!res.headersSent)end(500,'Steam login failed. Please try again.')
-   })
-   return
- }
  // Local preview only. Never expose the private asset folder on LAN or in dist.
  if(!bundled && ['127.0.0.1','::1','::ffff:127.0.0.1'].includes(req.socket.remoteAddress)
     && /^(localhost|127[.]0[.]0[.]1)(:\d+)?$/.test(req.headers.host||'')
@@ -187,8 +95,8 @@ ws.on('connection',(s,req)=>{
  s.on('pong',()=>{s.alive=true})
  const origin=req.headers.origin
  if(frontendOrigin?origin!==frontendOrigin:!['http://'+req.headers.host,'https://'+req.headers.host].includes(origin))return s.close()
- let room,id,period=0,messages=0
- s.on('message',raw=>{
+ let room,id,period=0,messages=0,authPending=false
+ s.on('message',async raw=>{
  const now=Date.now()
  if(now-period>=1000){period=now;messages=0}
  if(++messages>180)return s.close(1008,'Rate limit')
@@ -196,7 +104,16 @@ ws.on('connection',(s,req)=>{
  if(!c||typeof c!=='object')return
  if(room&&Number.isFinite(c.ping))return send(s,{pong:c.ping})
  if(!room){
- const user=verifySessionToken(c.token,sessionSecret)
+ if(authPending){send(s,{error:'Aguarde a validação da sessão.'});return}
+ authPending=true
+ let user
+ try{user=await verifyFirebaseIdToken(c.token,firebaseProjectId,firebaseTestCertsUrl)}
+ catch(error){
+   console.warn('Firebase token verification unavailable:',error.message)
+   send(s,{error:'A autenticação está temporariamente indisponível.'})
+   return
+ }finally{authPending=false}
+ if(s.readyState!==1)return
  if(!user){send(s,{error:'Entre com Steam para criar ou entrar em uma sala.'});return}
  if(c.create&&[0,1,2,3].includes(c.map)){
  if(!roomRounds.includes(c.rounds)){send(s,{error:'Escolha 5, 10, 13 ou 16 rounds.'});return}
@@ -253,7 +170,7 @@ ws.on('connection',(s,req)=>{
 async function start(){
  if(development)dev=await require('./dev.cjs')()
  server.listen(port,host,()=>{
-   console.log('Clutch Score '+(backendOrigin||'http://'+(host==='0.0.0.0'?'127.0.0.1':host)+':'+server.address().port))
+   console.log('Clutch Score http://'+(host==='0.0.0.0'?'127.0.0.1':host)+':'+server.address().port)
    if(!key)console.log('Editor desativado. Configure ADMIN_KEY para habilitar.')
    else if(!production&&!process.env.ADMIN_KEY)console.log('Chave do editor: '+key)
    if(process.argv.includes('--open'))require('child_process').execFile('explorer.exe',['http://127.0.0.1:'+port])

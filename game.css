@@ -17,6 +17,7 @@ h2{font-size:min(6vw,10vh);margin:3vh 0}
 #steam{opacity:.95;background:#20364d;margin-top:10px;cursor:pointer}
 #steam small{margin-left:auto;font-size:9px}
 #steamState{color:#c5cfd3;font-size:12px;line-height:1.4}
+#authStatus{color:#ceff52;font-size:12px;line-height:1.4;min-height:18px}
 #roomSetup{max-width:calc(100vw - 32px)}
 #roomSetup h3{font:italic 900 22px Arial}
 #roomSetup #roundLimit{width:100%;margin-top:8px}

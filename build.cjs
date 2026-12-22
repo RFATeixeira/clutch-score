@@ -15,7 +15,7 @@ esbuild.buildSync({
 fs.copyFileSync('dist/editor.js', 'editor.js')
 esbuild.buildSync({
   entryPoints: ['server.cjs'], bundle: true, platform: 'node', target: 'node22',
-  outfile: 'dist/server.cjs', external: ['./dev.cjs','firebase-admin/*'],
+  outfile: 'dist/server.cjs', external: ['./dev.cjs'],
   define: { BUNDLED_SERVER: 'true' }
 })
 for (const file of ['index.html', 'game.css', 'CANNON-LICENSE.txt', 'THREE-LICENSE.txt']) {
@@ -39,6 +39,6 @@ fs.writeFileSync('dist/package.json',JSON.stringify({
   private: true,
   engines: {node: '>=22'},
   scripts: {start: 'node server.cjs'},
-  dependencies: {'firebase-admin':require('./package.json').dependencies['firebase-admin']}
+  dependencies: {ws:require('./package.json').dependencies.ws}
 },null,2))
 console.log('Build concluído em dist/ e cliente Netlify em dist/site/')

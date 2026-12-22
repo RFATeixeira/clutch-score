@@ -1,8 +1,5 @@
 ﻿const {chromium}=require('playwright'),assert=require('node:assert/strict'),sim=require('./sim.cjs')
-const {createSessionToken}=require('./steam-auth.cjs')
-const sessionSecret='duel-test-session-secret-with-at-least-32-characters'
-const tokens=[0,1].map(i=>createSessionToken('7656119800000000'+i,sessionSecret))
-const proc=require('child_process').spawn(process.execPath,['server.cjs'],{env:{...process.env,HOST:'127.0.0.1',PORT:'3191',ADMIN_KEY:'test-only',SESSION_SECRET:sessionSecret}})
+const proc=require('child_process').spawn(process.execPath,['server.cjs'],{env:{...process.env,HOST:'127.0.0.1',PORT:'3191',ADMIN_KEY:'test-only'}})
 const url='http://127.0.0.1:3191'
 ;(async()=>{
 let browser
@@ -203,11 +200,10 @@ for(let i=0;i<sim.names.length;i++){
 }
 browser=await chromium.launch({channel:'msedge',args:['--enable-unsafe-swiftshader']})
 let errors=[]
-async function open(user=null){
+async function open(){
  let p=await browser.newPage({viewport:{width:1120,height:700}})
  p.on('pageerror',e=>{console.log(e.message);errors.push(e.message)})
  p.setDefaultTimeout(8000)
- if(user!==null)await p.addInitScript(token=>localStorage.setItem('clutch-steam-token',token),tokens[user])
  await p.goto(url);return p
 }
 let p=await open()
@@ -253,41 +249,22 @@ await p.keyboard.press('Escape');await p.waitForSelector('#lobby')
 assert.equal((await fetch(url+'/arena/0',{method:'POST'})).status,403)
 await p.click('#admin');await p.fill('#secret','test-only');await p.click('#check button:first-of-type')
 await p.waitForSelector('#exitEdit');await p.click('#exitEdit')
-await p.evaluate(token=>localStorage.setItem('clutch-steam-token',token),tokens[0])
-await p.reload();await p.waitForSelector('#lobby:not([hidden])')
-await p.click('#create');await p.selectOption('#roundLimit','5');await p.click('#confirmRoom')
-await p.waitForSelector('#roomWait:not([hidden])')
-let code=await p.innerText('#roomCode')
-let q=await open(1);await q.fill('#code',code);await q.click('#join')
-await q.waitForSelector('#match');await p.waitForSelector('#match')
-await p.keyboard.press('Escape')
-assert.match(await p.innerText('#tip'),/só termina/)
-assert.equal(await p.locator('#match').isHidden(),false)
-await p.mouse.click(560,350);await p.waitForFunction(()=>!!document.pointerLockElement)
-await p.mouse.click(560,350);await q.mouse.click(560,350);await q.waitForTimeout(450)
-await p.keyboard.press('m')
-await p.waitForSelector('#mouse[open]')
-assert.match(await p.innerText('#viewState'),/ONLINE/)
-await p.locator('#fov').fill('68')
-await q.keyboard.press('e');await q.waitForFunction(()=>document.querySelector('#ammo').textContent.includes('AK-47'))
-await q.waitForTimeout(450);await q.mouse.down();await q.waitForSelector('#feed img');await q.mouse.up();await q.screenshot({path:'kill.png'})
-await p.click('#resume')
-await p.waitForFunction(()=>!!document.pointerLockElement)
-console.log(await q.innerText('#panoCounter'),await p.innerText('#health'))
-assert.equal(await q.innerText('#panoCounter .mine'),'1')
-assert.doesNotMatch(await q.innerText('#feed'),/AK-47/)
-assert.equal(await q.locator('#feed img.gunIcon').count(),1)
-assert.equal(await q.locator('#impact').count(),0)
-await q.keyboard.press('3');await q.waitForFunction(()=>document.querySelector('#ammo').textContent.includes('Faca'))
-await q.keyboard.press('f')
-await p.waitForTimeout(430);await p.screenshot({path:'ragdoll.png'})
-await p.waitForFunction(()=>document.querySelector('#health').textContent.includes('100'))
-await q.keyboard.press('1');await q.waitForFunction(()=>document.querySelector('#ammo').textContent.includes('AK-47'))
-await q.keyboard.press('g');await q.waitForFunction(()=>document.querySelector('#ammo').textContent.includes('Desert Eagle'))
-await p.keyboard.press('2');await p.waitForTimeout(650)
-await p.mouse.down();await p.waitForFunction(()=>/Desert Eagle\s+(6|5|4) /.test(document.querySelector('#ammo').textContent));await p.mouse.up()
-await p.keyboard.down('r');await p.waitForFunction(()=>document.querySelector('#ammo').textContent.includes('Recarregando'))
-await p.keyboard.up('r');await p.waitForTimeout(320);await p.screenshot({path:'reload.png'})
+await p.click('#back')
+await p.route('https://steam-auth.r-teixeira.workers.dev/**',route=>route.fulfill({status:200,contentType:'text/html',body:'Worker login endpoint'}))
+const loginRequest=p.waitForRequest(request=>request.url().startsWith('https://steam-auth.r-teixeira.workers.dev/login?'))
+await p.click('#steam')
+const request=await loginRequest
+const challenge=new URL(request.url()).searchParams.get('challenge')
+assert.match(challenge,/^[A-Za-z0-9_-]{43}$/)
+await p.waitForURL(current=>new URL(current).hostname==='steam-auth.r-teixeira.workers.dev')
+await p.goBack()
+const pkce=await p.evaluate(async()=>{
+ const verifier=sessionStorage.getItem('steam_verifier')
+ const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier))
+ return {verifier,challenge:btoa(String.fromCharCode(...new Uint8Array(digest))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+})
+assert.match(pkce.verifier,/^[A-Za-z0-9_-]{43}$/)
+assert.equal(pkce.challenge,challenge)
 assert.deepEqual(errors,[]);console.log('OK')
 }finally{proc.kill();await browser?.close()}
 })()

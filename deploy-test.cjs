@@ -5,7 +5,7 @@ const path=require('node:path')
 const os=require('node:os')
 const assert=require('node:assert/strict')
 const WebSocket=require('ws')
-const {createSessionToken}=require('./steam-auth.cjs')
+const {startFirebaseCertServer}=require('./firebase-test-auth.cjs')
 const root=fs.mkdtempSync(path.join(os.tmpdir(),'clutch-release-'))
 const origin='https://arena.example.test'
 const files=['server.cjs','editor.js','index.html','game.css','config.js','package.json']
@@ -14,11 +14,10 @@ const site=path.join(__dirname,'dist','site')
 assert.deepEqual(fs.readdirSync(site).sort(),['CANNON-LICENSE.txt','THREE-LICENSE.txt','config.js','editor.js','game.css','index.html'])
 for(const name of ['server.cjs','sim.cjs','.env','assets-locais','offline-models.js'])
  assert(!fs.readdirSync(site).includes(name))
-const sessionSecret='deploy-test-session-secret-with-at-least-32-characters'
-
 async function run(){
+ const certs=await startFirebaseCertServer()
  const proc=spawn(process.execPath,['server.cjs'],{
-   cwd:root,env:{...process.env,NODE_PATH:'',HOST:'127.0.0.1',PORT:'0',PUBLIC_ORIGIN:'',FRONTEND_ORIGIN:origin,SESSION_SECRET:sessionSecret,FIREBASE_SERVICE_ACCOUNT:'',ADMIN_KEY:'',DATA_DIR:'data'},
+   cwd:root,env:{...process.env,NODE_ENV:'test',NODE_PATH:'',HOST:'127.0.0.1',PORT:'0',FRONTEND_ORIGIN:origin,FIREBASE_TEST_CERTS_URL:certs.url,ADMIN_KEY:'',DATA_DIR:'data'},
    stdio:['ignore','pipe','inherit']
  })
  const timeout=setTimeout(()=>proc.kill(),12000)
@@ -31,7 +30,8 @@ async function run(){
    assert.equal(cors.headers.get('access-control-allow-origin'),origin)
    const preflight=await fetch(url+'/auth/steam/start',{method:'OPTIONS',headers:{Origin:origin,'Access-Control-Request-Method':'GET'}})
    assert.equal(preflight.status,204)
-   assert.equal((await fetch(url+'/auth/steam/start')).status,503)
+   assert.equal((await fetch(url+'/auth/steam/start')).status,404)
+   assert.equal((await fetch(url+'/auth/steam/callback')).status,404)
    assert.equal((await fetch(url+'/admin',{method:'POST',headers:{Authorization:'Bearer null'}})).status,403)
    for(const name of ['server.cjs','__revision','.env','sim.cjs'])assert.equal((await fetch(url+'/'+name)).status,404)
    const html=await (await fetch(url)).text()
@@ -41,20 +41,21 @@ async function run(){
    const options={origin,headers:{host:new URL(origin).host}}
    const host=new WebSocket(url.replace('http:','ws:'),options)
    await once(host,'open')
-   host.send(JSON.stringify({create:true,map:0,rounds:16,token:createSessionToken('76561198000000011',sessionSecret)}))
+   host.send(JSON.stringify({create:true,map:0,rounds:16,token:certs.createToken('76561198000000011')}))
    const {code}=JSON.parse((await once(host,'message'))[0])
    assert(code)
    const guest=new WebSocket(url.replace('http:','ws:'),options)
    await once(guest,'open')
    const starts=Promise.all([once(host,'message'),once(guest,'message')])
-   guest.send(JSON.stringify({join:code,token:createSessionToken('76561198000000012',sessionSecret)}))
+   guest.send(JSON.stringify({join:code,token:certs.createToken('76561198000000012')}))
    for(const [msg] of await starts){const room=JSON.parse(msg);assert(room.start);assert.equal(room.rounds,16)}
    host.close();guest.close()
-   console.log('Site estático enxuto, autenticação de sala e origem HTTPS OK')
+   console.log('Site estático enxuto, Firebase ID token e origem HTTPS OK')
  }finally{
    clearTimeout(timeout)
    proc.kill()
    await once(proc,'exit')
+   await certs.close()
  }
 }
 run().finally(()=>{

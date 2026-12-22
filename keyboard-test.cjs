@@ -10,6 +10,7 @@ async function run(){
      page.setDefaultTimeout(6000)
      if(fallback)await page.addInitScript(()=>Object.defineProperty(navigator,'keyboard',{value:undefined}))
      await page.goto(pathToFileURL(__dirname+'/index.html').href)
+     await page.waitForFunction(()=>!document.querySelector('#enter').disabled)
      await page.click('#enter')
      await page.click('#free')
      await page.waitForFunction(()=>!!document.pointerLockElement)

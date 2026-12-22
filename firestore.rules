@@ -1,0 +1,33 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /players/{steamId} {
+      allow read: if request.auth != null && request.auth.uid == steamId;
+      allow create: if request.auth != null
+        && request.auth.uid == steamId
+        && request.resource.data.keys().hasOnly(['steamId', 'createdAt'])
+        && request.resource.data.steamId == steamId
+        && request.resource.data.createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    match /rankings/{document=**} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    match /matchResults/{document=**} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+
+    match /statistics/{document=**} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

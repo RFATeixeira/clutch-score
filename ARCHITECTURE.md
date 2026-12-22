@@ -4,7 +4,7 @@
 - sim.cjs é a fonte comum de regras, movimento, armas, acertos e colisões. Passo de 1/60 s. aim-collision.json é a discretização física do mapa.
 - agents.js combina animações dos agentes. local-hands.js liga os rigs às armas. blades.js aplica acabamentos. ragdoll.js usa Cannon.
 - impacts.js e tracers.js desenham impactos e rastros. sound.js mistura áudio Web Audio.
-- server.cjs é autoritativo nas salas. O cliente local executa a mesma simulação. Steam OpenID autentica jogadores; os dados de conta são gravados via Firebase Admin no Firestore. As salas são efêmeras e exigem um backend Node persistente.
+- server.cjs é autoritativo nas salas. O cliente local executa a mesma simulação. O Worker publicado autentica Steam e troca o código por Firebase Custom Token; o cliente usa Firebase Auth/Firestore. O servidor valida Firebase ID tokens pelas chaves públicas do Firebase. As salas são efêmeras e exigem um backend Node persistente.
 - model-source.js resolve URLs e o pacote offline-models.cjs produz a cópia privada. build.cjs usa esbuild. dev.cjs recompila no desenvolvimento.
 - Os arquivos *-test.cjs executam validações em Node e Edge. Não alterar editor.js manualmente.
 
@@ -13,8 +13,8 @@ Instalação com npm ci. Execute npm run build e npm start. Abra http://127.0.0.
 ## Publicação
 
 - Netlify publica somente `dist/site`. Defina `CLUTCH_SERVER_URL` como a origem HTTPS do backend persistente.
-- Render executa `node dist/server.cjs`, com `PUBLIC_ORIGIN`, `FRONTEND_ORIGIN`, `SESSION_SECRET` e `FIREBASE_SERVICE_ACCOUNT` configurados como variáveis/segredos.
-- A conta de serviço do Firebase não é a configuração web `firebaseConfig`; nunca a coloque no repositório ou no cliente.
+- Render executa `node dist/server.cjs` como servidor de salas, com `FRONTEND_ORIGIN` e `FIREBASE_PROJECT_ID`. Não usa Firebase Admin nem credenciais privadas.
+- A configuração web Firebase é pública e é empacotada no cliente. `firestore.rules` permite somente criar um perfil mínimo próprio; atualizações de perfis, rankings, resultados e estatísticas permanecem negadas ao cliente.
 - `data/`, VPKs, `data/assets-locais`, `dist`, screenshots e ZIPs são excluídos do Git ou do site publicado. Para iniciar uma partida hospedada, cada jogador importa localmente seu pacote de modelos privado.
 ## Ferramentas locais e módulos novos
 
