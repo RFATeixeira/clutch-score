@@ -1,4 +1,5 @@
 import * as T from 'three'
+const assetURL=path=>['localhost','127.0.0.1'].includes(location.hostname)?path:'/web-assets'+path
 
 // Read the single-particle MoveBetweenPoints / RenderTrails subset used by the
 // local VPCFs. Distances in the extracted files are Source units (inches).
@@ -31,16 +32,16 @@ export function makeTracers(scene){
  async function load(){
    const loader=new T.TextureLoader()
    const textures={
-     'materials/effects/spark.vtex':await loader.loadAsync('/local/spark.png'),
-     'materials/particle/sparks/sparks.vtex':await loader.loadAsync('/local/sparks_seq4.png')
+     'materials/effects/spark.vtex':await loader.loadAsync(assetURL('/local/spark.png')),
+     'materials/particle/sparks/sparks.vtex':await loader.loadAsync(assetURL('/local/sparks_seq4.png'))
    }
    for(const t of Object.values(textures))t.colorSpace=T.SRGBColorSpace
    await Promise.all(['pistol','assrifle','rifle'].map(async name=>{
-     const res=await fetch('/local/weapon_tracers_'+name+'.vpcf')
+     const res=await fetch(assetURL('/local/weapon_tracers_'+name+'.vpcf'))
      if(res.ok)profiles[name]=profile(await res.text(),textures)
    }))
  }
- if(['localhost','127.0.0.1'].includes(location.hostname))load().catch(console.warn)
+ if(location.protocol!=='file:')load().catch(console.warn)
  function fire(id,start,end){
    const p=profiles[[11,13,14].includes(id)?'pistol':id===12?'rifle':'assrifle']
    if(!p||!start||start.distanceTo(end)<.05)return

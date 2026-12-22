@@ -9,6 +9,7 @@
   "scripts": {
     "test": "node firemode-test.cjs && node timing-test.cjs && node physics-test.cjs && node keyboard-test.cjs && node rounds-test.cjs && node steam-auth-client-test.cjs && node firebase-token-test.cjs && node duel-test.cjs && node arsenal-test.cjs && node net-test.cjs",
     "test:deploy": "npm run build && node deploy-test.cjs",
+    "assets:web:sync": "node sync-online-assets.cjs",
     "dev": "node --watch --watch-preserve-output server.cjs --dev",
     "build": "node build.cjs",
     "start": "node server.cjs",

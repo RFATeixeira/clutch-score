@@ -16,6 +16,7 @@ const roomRounds=[5,10,13,16]
 const dataDir=paths.resolve(__dirname,process.env.DATA_DIR||(production?'data':'.'))
 const arenaPath=i=>paths.join(dataDir,'arena'+i+'.json')
 const maps=sim.names.map((_,i)=>i!==3&&fs.existsSync(arenaPath(i))?JSON.parse(fs.readFileSync(arenaPath(i))):sim.arena(i))
+const webAssetsRoot=paths.resolve(__dirname,bundled?'site/web-assets':'dist/site/web-assets')
 let dev
 const pages=new Map()
 const allowed=['/index.html','/editor.js','/game.css','/config.js']
@@ -42,6 +43,23 @@ const server=http.createServer((req,res)=>{
  const end=(status,msg,type='text/plain')=>{res.writeHead(status,{'Content-Type':type+';charset=utf-8','Cache-Control':'no-store'});res.end(msg)}
  let path=req.url.split('?')[0]
  if(req.method==='OPTIONS')return cors?end(204,''):end(403,'Origin not allowed.')
+ if(path.startsWith('/web-assets/')){
+   let relative
+   try{relative=decodeURIComponent(path.slice('/web-assets/'.length))}catch{return end(404,'')}
+   const file=paths.resolve(webAssetsRoot,relative),inside=paths.relative(webAssetsRoot,file)
+   if(!inside||inside==='..'||inside.startsWith('..'+paths.sep)||paths.isAbsolute(inside))return end(404,'')
+   let stat
+   try{stat=fs.statSync(file)}catch{return end(404,'')}
+   if(!stat.isFile())return end(404,'')
+   const type=({
+     '.glb':'model/gltf-binary','.svg':'image/svg+xml','.json':'application/json',
+     '.png':'image/png','.vpcf':'text/plain','.wav':'audio/wav','.mp3':'audio/mpeg'
+   })[paths.extname(file).toLowerCase()]
+   if(!type)return end(404,'')
+   res.writeHead(200,{'Content-Type':type,'Cache-Control':'public, max-age=3600','X-Content-Type-Options':'nosniff'})
+   fs.createReadStream(file).on('error',()=>res.destroy()).pipe(res)
+   return
+ }
  // Local preview only. Never expose the private asset folder on LAN or in dist.
  if(!bundled && ['127.0.0.1','::1','::ffff:127.0.0.1'].includes(req.socket.remoteAddress)
     && /^(localhost|127[.]0[.]0[.]1)(:\d+)?$/.test(req.headers.host||'')

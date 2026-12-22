@@ -5,17 +5,17 @@
 - agents.js combina animações dos agentes. local-hands.js liga os rigs às armas. blades.js aplica acabamentos. ragdoll.js usa Cannon.
 - impacts.js e tracers.js desenham impactos e rastros. sound.js mistura áudio Web Audio.
 - server.cjs é autoritativo nas salas. O cliente local executa a mesma simulação. O Worker publicado autentica Steam e troca o código por Firebase Custom Token; o cliente usa Firebase Auth/Firestore. O servidor valida Firebase ID tokens pelas chaves públicas do Firebase. As salas são efêmeras e exigem um backend Node persistente.
-- model-source.js resolve URLs e o pacote offline-models.cjs produz a cópia privada. build.cjs usa esbuild. dev.cjs recompila no desenvolvimento.
+- model-source.js resolve URLs para assets locais, para a seleção pública em `/web-assets/` ou para o pacote offline. `online-assets.cjs` é a allowlist; `sync-online-assets.cjs` copia essa seleção de `data/assets-locais` para `web-assets/`. `build.cjs` publica somente a allowlist em `dist/site/web-assets`; `server.cjs` serve a pasta no modo hospedado. `offline-models.cjs` continua produzindo o pacote privado.
 - Os arquivos *-test.cjs executam validações em Node e Edge. Não alterar editor.js manualmente.
 
 Instalação com npm ci. Execute npm run build e npm start. Abra http://127.0.0.1:3080 em dois clientes. O multiplayer pede login Steam, criação de sala com 5, 10, 13 ou 16 rounds e código para o segundo jogador. A partida permanece no jogo até o limite total de rounds; sair antes encerra por desistência. npm run dev ativa atualização local.
 
 ## Publicação
 
-- Netlify publica somente `dist/site`. Defina `CLUTCH_SERVER_URL` como a origem HTTPS do backend persistente.
+- Netlify publica somente `dist/site`, incluindo apenas os assets da allowlist `online-assets.cjs`. Defina `CLUTCH_SERVER_URL` como a origem HTTPS do backend persistente.
 - Render executa `node dist/server.cjs` como servidor de salas, com `FRONTEND_ORIGIN` e `FIREBASE_PROJECT_ID`. Não usa Firebase Admin nem credenciais privadas.
 - A configuração web Firebase é pública e é empacotada no cliente. `firestore.rules` permite somente criar um perfil mínimo próprio; atualizações de perfis, rankings, resultados e estatísticas permanecem negadas ao cliente.
-- `data/`, VPKs, `data/assets-locais`, `dist`, screenshots e ZIPs são excluídos do Git ou do site publicado. Para iniciar uma partida hospedada, cada jogador importa localmente seu pacote de modelos privado.
+- `data/`, VPKs e o pacote completo `data/assets-locais` ficam excluídos do Git e do site publicado. `web-assets/` é a seleção pública intencional e rastreável, nunca o conteúdo integral do pacote privado. `dist` é gerado e não deve ser commitado.
 ## Ferramentas locais e módulos novos
 
 - npm run catalog lê os índices VPK v2 da instalação e do Aim Map. O catálogo identifica os arquivos convertidos servidos localmente, incluindo substituições do cache visual. Os hashes se referem aos convertidos e o CRC ao conteúdo da entrada do VPK. As dependências transitivas são limitadas aos dados extraídos por conferir.cjs em inventario.json e dependencias.json.

@@ -1,4 +1,5 @@
 ﻿// Local samples replace synthesized effects as each file becomes ready.
+const assetURL=path=>['localhost','127.0.0.1'].includes(location.hostname)?path:'/web-assets'+path
 export function createSound(ctx){
  const noise=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate)
  const samples=noise.getChannelData(0)
@@ -50,10 +51,10 @@ export function createSound(ctx){
  }
  const steps=[1,2,3,4].map(i=>'concrete_ct_0'+i+'.wav')
  let step=0
- if(['localhost','127.0.0.1'].includes(location.hostname)){
+ if(location.protocol!=='file:'){
    const files={3:'knife_slash1',8:'ak47_01',9:'m4a1_01',10:'m4a1_silencer_01',11:'deagle_01',12:'awp_01',13:'glock_01',14:'usp_01'}
    function sample(key,file){
-     fetch('/local/'+file).then(r=>r.ok?r.arrayBuffer():Promise.reject(file))
+     fetch(assetURL('/local/'+file)).then(r=>r.ok?r.arrayBuffer():Promise.reject(file))
        .then(bytes=>ctx.decodeAudioData(bytes)).then(buffer=>library.set(key,buffer)).catch(console.warn)
    }
    for(const key of hits)sample(key,key+'.wav')

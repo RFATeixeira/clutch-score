@@ -1,6 +1,7 @@
 const local=['localhost','127.0.0.1'].includes(location.hostname)
+const file=location.protocol==='file:'
 const models=new Map()
-export const assetURL=path=>models.get(path)??path
+export const assetURL=path=>models.get(path)??(local||file?path:'/web-assets'+path)
 function unpack(files){
  for(const [key,data] of Object.entries(files)){
    if(!/^\/(local\/)?[a-z0-9_]+\.(glb|svg|json)$/i.test(key))continue
@@ -21,6 +22,7 @@ export async function initModels(){
    script.remove()
    if(window.clutchModels){unpack(window.clutchModels);delete window.clutchModels;return}
  }
+ if(!local&&location.protocol!=='file:')return
  const input=document.getElementById('modelFile')
  input.parentElement.hidden=false
  document.getElementById('modelStatus').textContent='Selecione o pacote local de modelos para continuar.'

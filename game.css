@@ -111,9 +111,11 @@ body:has(#mouse.live[open]) :is(#viewKey,#pickup,#health,#keyWarning){visibility
 #awpScope{inset:0;display:grid;place-items:center;overflow:hidden}
 #awpScope .lens{position:relative;width:96vmin;aspect-ratio:1;border-radius:50%;overflow:hidden;box-shadow:0 0 0 120vmax black,inset 0 0 4vmin 1vmin #000;background:radial-gradient(closest-side,transparent 84%,#0005 96%,#000 100%)}
 .localHud #awpScope .lens{background:url('/local/scope_circle_png.png') center/cover,url('/local/scope_lens_tga.png') center/cover}
+.onlineHud #awpScope .lens{background:url('/web-assets/local/scope_circle_png.png') center/cover,url('/web-assets/local/scope_lens_tga.png') center/cover}
 #awpScope i{position:absolute;top:50%;left:50%;height:1px;width:100%;background:#080808;transform:translate(-50%,-50%)}
 #awpScope i+i{transform:translate(-50%,-50%) rotate(90deg)}
 .localHud #awpScope i::after{content:"";position:absolute;inset:-2px 0;background:url('/local/scope_line_blur_tga.png') center/100% 100%;opacity:.5}
+.onlineHud #awpScope i::after{content:"";position:absolute;inset:-2px 0;background:url('/web-assets/local/scope_line_blur_tga.png') center/100% 100%;opacity:.5}
 #match:has(#awpScope:not([hidden])) :is(#viewKey,#pickup){visibility:hidden}
 .settingsTabs{display:flex;gap:4px;padding:4px;background:#080e13;border-radius:8px;margin:14px 0}
 .settingsTabs button{flex:1;background:transparent;color:#b2c0cb;border:0}

@@ -454,11 +454,11 @@ async function loadEquipment(){
  await initModels()
  const loader=new GLTFLoader()
  const local=assetURL('/local/ak47.svg').startsWith('/')
- if(local)document.body.classList.add('localHud')
+ if(local)document.body.classList.add(['localhost','127.0.0.1'].includes(location.hostname)?'localHud':'onlineHud')
  text('modelStatus','Carregando personagens e equipamentos…')
  setupKnives()
  const artwork=[...Object.values(sprites),...knifeSprites].map(name=>assetURL('/local/'+name+'.svg'))
- if(local)for(const name of ['scope_circle_png','scope_lens_tga','scope_line_blur_tga'])artwork.push('/local/'+name+'.png')
+ if(local)for(const name of ['scope_circle_png','scope_lens_tga','scope_line_blur_tga'])artwork.push(assetURL('/local/'+name+'.png'))
  const images=artwork.map(src=>{
    const img=new Image()
    img.src=src
@@ -495,7 +495,7 @@ async function loadEquipment(){
  }).catch(error=>{console.error(error);aimButton.title='Mapa ausente no pacote local'}))
  if(local)
  for(const [type,file] of [['Barril','plastic_barrel_1'],['Caixa','italy_wood_crate_1'],['Palmeira','palm_tree_01']]){
-   props.push(loader.loadAsync('/local/'+file+'.glb').then(({scene:asset})=>{
+   props.push(loader.loadAsync(assetURL('/local/'+file+'.glb')).then(({scene:asset})=>{
      let n=0
      asset.traverse(o=>{
        if(!o.isMesh)return

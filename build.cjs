@@ -1,6 +1,7 @@
 const fs = require('node:fs')
 const path = require('node:path')
 const esbuild = require('esbuild')
+const onlineAssets = require('./online-assets.cjs')
 
 process.chdir(__dirname)
 require('./offline-models.cjs')
@@ -8,6 +9,21 @@ fs.rmSync('dist',{recursive:true,force:true})
 fs.mkdirSync('dist', { recursive: true })
 const site=path.join('dist','site')
 fs.mkdirSync(site,{recursive:true})
+const sourceAssets=path.resolve('web-assets')
+const outputAssets=path.resolve(site,'web-assets')
+for(const url of onlineAssets){
+  if(!/^\/(?:local\/)?[A-Za-z0-9_.-]+\.(?:glb|svg|json|png|vpcf|wav|mp3)$/i.test(url))
+    throw Error('Unsupported online asset path: '+url)
+  const relative=url.slice(1)
+  const source=path.resolve(sourceAssets,relative)
+  const destination=path.resolve(outputAssets,relative)
+  if(!source.startsWith(sourceAssets+path.sep)||!destination.startsWith(outputAssets+path.sep))
+    throw Error('Unsafe online asset path: '+url)
+  if(!fs.existsSync(source)||!fs.statSync(source).isFile())
+    throw Error('Missing selected online asset: '+source)
+  fs.mkdirSync(path.dirname(destination),{recursive:true})
+  fs.copyFileSync(source,destination)
+}
 esbuild.buildSync({
   entryPoints: ['main.js'], bundle: true, minify: true, outfile: 'dist/editor.js'
 })
