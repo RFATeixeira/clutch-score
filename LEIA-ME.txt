@@ -1,0 +1,34 @@
+﻿CLUTCH SCORE  |  ARENA 1x1
+
+Treino offline
+Abra index.html no Edge ou Chrome. Selecione Jogar como convidado, uma arena e Treinar contra bot. Steam está desativada nesta versão.
+
+Duelo em rede local
+No computador anfitrião com Node.js instalado, execute Iniciar-LAN.cmd em uma rede de confiança. Mantenha o terminal aberto. Se o navegador não abrir, acesse http://127.0.0.1:3080
+Escolha a arena e crie uma sala. O segundo jogador abre http://IP-DO-ANFITRIAO:3080 no navegador da mesma rede, usando o IPv4 local exibido no terminal. Ele entra com o código de seis caracteres. Ambos clicam na arena para começar. A partida termina com cinco vitórias. Esc sai da sala. O servidor usa HTTP local e não foi preparado para exposição pública.
+
+Administração
+Use npm start para servir só neste PC, ou o inicializador LAN para a rede. Em Admin, informe a chave que aparece no terminal. Ela muda a cada início, salvo se ADMIN_KEY estiver definida. Guarde-a em particular. O rascunho fica no navegador. Salvar mapa exporta JSON. Publicar atualiza a arena no servidor para novas partidas. Recarregue o lobby para atualizar a cópia do treino. Os dois primeiros respawns definem as posições iniciais. O editor mantém o formato JSON anterior.
+
+Controles
+WASD move, Shift anda devagar, C ou Ctrl agacha, Espaço pula. Clique esquerdo dispara, direito aproxima a mira, R recarrega. Você começa com a P9 e a faca. O vencedor conserva as armas e a munição restante entre rodadas. G solta a arma em uso, exceto a faca. Olhe para uma arma no chão e aperte E. A arma substituída fica no chão. 1 equipa a principal, 2 a pistola e 3 a faca. F inspeciona. Quem morre fica imóvel. O vencedor pode andar, trocar e inspecionar armas nos dois segundos até a próxima rodada. No ar, solte W e combine A com o mouse para a esquerda, ou D com o mouse para a direita. V alterna a câmera. Esc sai. O dano e a mira usam a linha de visão em primeira pessoa. Em terceira pessoa a mira é aproximada.
+
+
+
+Sensibilidade
+Abra Sensibilidade no menu para ajustar o movimento normal e o multiplicador da mira. As teclas [ e ] alteram a sensibilidade durante o duelo. O navegador guarda os ajustes localmente.
+
+Facas e movimento
+Escolha Karambit, Butterfly ou Baioneta no lobby. Sua escolha é salva no navegador. A tecla 3 equipa a faca e F executa a inspeção. G continua reservado às armas de fogo. Ao morrer, o personagem solta o item equipado, inclusive a faca. O vencedor pode pegar o item com E assim que ele parar no chão. Os corpos são simulados localmente. A posição e a munição dos itens são controladas pelo servidor nas salas LAN.
+
+A velocidade depende do item em uso. Em linha reta no chão, a AWP chega a 4,05 m/s, a AK-47 a 5,35, as M4 a 5,50, as pistolas a 5,85–6,16 e as facas a 6,85.
+
+Freeplay
+O Freeplay começa com um inimigo imortal no segundo respawn. Ele não se move nem atira. Acertos geram partículas de sangue, sem morte, pontuação ou fim de rodada. T alterna entre o alvo exposto, o alvo atrás de madeira, a arena vazia e o inimigo imortal. O alvo de treino retorna 1,2 segundo após a eliminação. Esc volta ao lobby.
+
+Kill feed
+A caveira indica HS e a seta atravessando blocos indica varado. Os dois símbolos podem aparecer na mesma eliminação. Projéteis podem atravessar uma cobertura de madeira, conforme a espessura e a arma. O dano cai 22%. A faca não atravessa cobertura.
+
+
+Teclado
+Ao entrar em uma partida, o jogo solicita tela cheia e captura de WASD nos navegadores compatíveis. Permita a captura para combinar Ctrl com W. Se aparecer o aviso, use C + W. Em rede, prefira HTTPS, pois o acesso por IP em HTTP pode não oferecer captura do teclado. Esc volta ao menu e libera os atalhos.

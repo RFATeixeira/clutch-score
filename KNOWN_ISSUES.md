@@ -1,0 +1,26 @@
+# Auditoria e limites
+
+- Funcional e validado antes do novo HUD — treino, movimento básico, rodadas, armas atuais e sala com dois clientes nos testes anteriores.
+- Funcional com aproximações — colisões de rampas, altura, dispersão, recoil, hitboxes por zona, penetração, luz direta, materiais, áudio e ragdoll.
+- Parcial — animações de personagem, tradução de materiais, cache, HUD, separação de módulos em main.js e sim.cjs. O carregamento inicial inclui o mapa e o pacote offline usa base64. Alto custo potencial de memória. As sombras e os muitos objetos do mapa exigem medição.
+- Incorreto na referência inicial — filtro do emblema e espaçamento dos números de munição.
+- Ausentes na referência — laboratórios independentes, reconexão de sala, compensação de latência, colete e instrumentação detalhada.
+- Dependência incompleta — faltam partições como pak01_471, 463 e 491. Não presumir disponibilidade de todos os SVG, scripts, texturas ou animações. Existem cópias de partições com sufixo copy. Nenhuma deve ser apagada automaticamente.
+## Situação após a integração
+
+Foram corrigidos o emblema, a transição de recarga, a compressão vertical artificial do agente agachado e o erro de decodificação PNG. Oito referências de textura ausentes dos agentes estão discriminadas em missingTextures. O empacotador antigo usava PNG inválido para essas ausências. A reparação elimina referências de material sem mapa disponível e preserva o registro. Não há recuperação de pixels ausentes.
+As partições 438 e 546 foram adicionadas. Glock-18 e USP-S estão habilitadas. A Glock usa tiro individual ou rajada de três disparos selecionada com o botão direito. A USP-S usa as animações compartilhadas de pistola e saque com silenciador fixo. Não há origem exata confirmada para sparks_seq4.png. O catálogo correto descreve validação de estrutura ou hash, sem atestar fidelidade visual de cada item. Os dois caminhos ausentes da AK são um mapa normal padrão e um recurso vgcxdata.
+A iluminação não reproduz lightmaps nem céu da Source 2. O chão de areia é nivelado e as rampas são discretizadas. Não há reconstrução integral das partículas. Os materiais preservados não têm todos os mapas originais. Agentes ainda não usam todos os clipes de ação e direção. Os acertos por zona não são hitboxes por osso. O radar indica apenas o jogador local.
+Continuam pendentes reconexão com retomada, predição e reconciliação de movimento, compensação histórica de latência, LOD e carregamento sob demanda do mapa. A sala encerra quando alguém desconecta; se a partida estava ativa, o servidor registra desistência e mostra o resultado ao jogador restante. O treino mantém relógio crescente. O duelo online usa total fixo de 5, 10, 13 ou 16 rounds, sem limite de tempo por round. O áudio do pacote offline pode usar síntese. Os novos clipes exigem o pacote privado atualizado.
+Os gráficos dos laboratórios têm cenários predefinidos. O teste com a câmera parada não constitui medição de partida completa. Ainda não há comparação lado a lado com referência visual do CS2, ensaio prolongado de memória nem comprovação de 120 FPS.
+
+## Publicação Netlify e autenticação
+
+- Steam OpenID e gravação no Firestore dependem de `PUBLIC_ORIGIN`, `FRONTEND_ORIGIN`, `SESSION_SECRET` e da chave JSON privada `FIREBASE_SERVICE_ACCOUNT` no backend. Sem esses segredos, o endpoint de login responde 503 e não é possível concluir o login real.
+- A configuração web Firebase (`apiKey`, `authDomain` etc.) não concede acesso administrativo ao Firestore e não deve ser usada como chave de serviço.
+- O fluxo real Steam → Firestore não foi testado contra credenciais de produção; testes usam tokens locais assinados.
+- O site publicado não contém o pacote privado de modelos. Cada jogador ainda precisa importá-lo localmente; VPKs e `data/assets-locais` ficam excluídos do Git e da saída do build.
+- O backend é uma instância com salas em memória. Reinício ou suspensão encerra partidas, e não há retomada/reconexão. O plano gratuito do provedor pode suspender o processo quando ocioso.
+## HUD após as partições 541 e 514
+
+A estrutura dos cinco painéis e medidas foram extraídas dos arquivos do Panorama. Não há execução do runtime Panorama no navegador. Tipografia, gradientes, animações, efeitos e disposição responsiva são adaptações. A arena usa radar de colisões, placar X1 e tempo crescente. O valor secundário é capacidade do carregador, pois o jogo não limita as reservas. Os recursos ammo_burst, ammo_fullauto e alguns ícones de reserva não estão presentes nas partes 471, 491 e 463 ausentes. Os ícones bullet_burst_on, bullet_burst_off e bullet_auto disponíveis no pacote são usados para os modos.

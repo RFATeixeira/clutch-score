@@ -1,0 +1,11 @@
+*
+!aim-collision.json
+!package.json
+!package-lock.json
+!*.js
+!*.cjs
+!index.html
+!game.css
+!*-LICENSE.txt
+editor.js
+*test.cjs

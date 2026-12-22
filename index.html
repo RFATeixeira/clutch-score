@@ -1,0 +1,108 @@
+﻿<!doctype html><html lang="pt-BR"><meta charset="utf-8"><link rel="icon" href="data:,"><title>Clutch Score • Arena 1×1</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#191c20;color:#fafafa;font:14px Segoe UI,Arial;overflow:hidden;user-select:none}canvas{display:block}header,aside,footer,#tip,#hud{position:absolute;background:#191d20f7;box-shadow:0 6px 24px #27180935;border:1px solid #ffffff17;border-radius:12px;padding:12px}header,footer{display:flex;align-items:center;gap:7px;left:16px;right:16px}header{top:14px}footer{bottom:14px;color:#d5d6d7;font-size:13px}strong{font:italic 900 20px Arial;letter-spacing:-1px;padding:0 12px}b,i{color:#caf66d}small{font:bold 11px Arial;letter-spacing:1.6px;color:#adb3b5}button,input,select{background:#31373c;border:1px solid #ffffff10;color:white;padding:9px;border-radius:6px;font:600 13px Segoe UI,Arial;min-width:0}button{cursor:pointer}button:hover{background:#4d555b}button:disabled{opacity:.4}#play,#play:hover{background:#c6f66a;color:#171b16;padding-inline:20px}aside{top:96px;width:174px;padding:16px}#tools{left:16px}#props{right:16px;width:204px}aside button{width:100%;margin-top:7px;text-align:left}aside b{display:inline-block;width:27px;text-align:center;font-size:16px}label{display:flex;align-items:center;justify-content:space-between;margin:9px 0;color:#c4c8ca}input{width:84px}select{width:100%}hr{border:0;border-top:1px solid #ffffff20;margin:14px 0}h3{margin:9px 0}span{margin-left:auto}#hud,#tip{left:50%;transform:translateX(-50%);bottom:80px}#hud{bottom:20px}#cross{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:24px;text-shadow:0 1px 3px black} [hidden]{display:none!important}@media(max-height:690px){aside{zoom:.83;top:105px}}@media(max-width:980px){header small,footer span{display:none}header{zoom:.86}}
+
+aside{max-height:calc(100vh - 170px);overflow:auto}dialog{background:#191d20;color:white;border:1px solid #555;border-radius:14px;padding:24px;width:450px}dialog::backdrop{background:#1119}#mapList{display:grid;grid-template-columns:1fr 1fr;gap:8px}dialog p{color:#c4c8ca;line-height:1.5}#tip{pointer-events:none}
+</style><dialog id="library"><form method="dialog" style="float:right"><button>Fechar</button></form><h3>Biblioteca de mapas</h3><p>Selecione uma arena. Os dois primeiros respawns definem os lados do duelo. Publique para aplicar as alterações no servidor.</p><div id="mapList"></div></dialog>
+<dialog id="roomSetup"><h3>Configuração da sala</h3><p>Defina a quantidade total de rounds antes de criar a sala.</p><label for="roundLimit">Rounds da partida</label><select id="roundLimit"><option value="5">5 rounds</option><option value="10">10 rounds</option><option value="13">13 rounds</option><option value="16">16 rounds</option></select><p id="roomMap"></p><div class="roomActions"><button id="cancelRoom" type="button">Cancelar</button><button id="confirmRoom" type="button" class="primary">Criar sala</button></div></dialog>
+<div id="ui" hidden><header><strong><i>///</i> CLUTCH SCORE</strong><button id="exitEdit">← Menu</button><button id="maps">Arenas</button><button id="publish">Publicar</button><span></span><button id="undo">↶ Desfazer</button><button id="redo">↷</button><button id="openMap">Abrir</button><input hidden type=file id="file" accept=".json"><button id="save">Salvar mapa</button><button id="play">▶ &nbsp; Jogar</button></header>
+<aside id="tools"><small>ADICIONAR</small><div id="items"></div><hr><small>VISÃO</small><button id="home">◈ &nbsp; Isométrica</button><button id="topView">⊞ &nbsp; Planta</button><div style="display:flex;gap:4px"><button id="left" title="Girar (Q)">↶</button><button id="focus" title="Centralizar seleção (F)">Focar</button><button id="right" title="Girar (E)">↷</button></div></aside>
+<aside id="props"></aside>
+<footer><b>● &nbsp; Edição</b> &nbsp; | &nbsp; Girar 360° · Arraste o fundo ou use o botão direito · Q/E giram · F centraliza <span>R &nbsp; Girar &nbsp; / &nbsp; Del &nbsp; Remover</span></footer></div>
+<link rel="stylesheet" href="game.css">
+<section id="loading" aria-labelledby="loadTitle">
+<div class="loadBox">
+<div class="kicker">ARENA &nbsp; / &nbsp; 1 × 1</div>
+<h2 id="loadTitle">CLUTCH <em>SCORE</em></h2>
+<div class="loadTrack"><div id="loadBar"></div></div>
+<div class="loadInfo"><span id="modelStatus" role="status">Preparando o jogo…</span><output id="loadCount"></output></div>
+<label hidden>Abra offline-models.js no seu dispositivo<input id="modelFile" type="file" accept=".js"></label>
+<button id="retryLoad" hidden>Recarregar</button>
+</div>
+</section>
+<section id="menu" inert>
+<div class="brand"><em>///</em> CLUTCH SCORE</div><div class="version">● &nbsp; ARENA &nbsp; / &nbsp; 1×1</div>
+<main id="login">
+<div class="kicker">ARENA &nbsp; / &nbsp; 1 × 1</div>
+<h1>CLUTCH<br><em>SCORE</em></h1>
+<button id="enter" class="primary" disabled>Jogar como convidado <span>→</span></button>
+<button id="steam"><svg width="21" height="21" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3"><circle cx="21" cy="10" r="7"/><circle cx="21" cy="10" r="3"/><circle cx="11" cy="22" r="5"/><path d="M1 17l11 6m1-6 3-6m0 10 7-5"/></svg> Entrar com Steam</button>
+</main>
+<main id="lobby" hidden>
+<div class="kicker">01 &nbsp; / &nbsp; SELECIONE A ARENA</div>
+<h2>Duelo <em>1×1</em></h2>
+<p id="steamState"></p>
+<button id="logout" type="button">Sair da Steam</button>
+<div id="choices"></div>
+<p id="desc"></p>
+<div class="playModes"><button class="primary" id="solo">Treinar contra bot</button><button id="free">Freeplay</button></div>
+<div class="row"><button id="create">Criar sala</button><input id="code" placeholder="CÓDIGO" maxlength="6" autocomplete="off"><button id="join">Entrar</button></div>
+<p id="net"></p>
+<button id="back" class="link">← Voltar</button>
+</main>
+<main id="roomWait" hidden>
+<div class="kicker">SALA ONLINE &nbsp; / &nbsp; AGUARDANDO</div>
+<h2>Sala <em id="roomCode"></em></h2>
+<p>Compartilhe o código com o outro jogador. A partida começa quando ele entrar.</p>
+<p id="roomWaitInfo"></p>
+</main>
+<div id="credit">AK-47 &nbsp; / &nbsp; FUZIL DE ASSALTO</div>
+<div id="nav"><button class="link" id="settings">Ajustes</button> &nbsp; / &nbsp; <button class="link" id="help">Controles</button> &nbsp; / &nbsp; <button class="link" id="admin">Admin</button></div>
+</section>
+<dialog id="auth"><form id="check"><h3>Editor de arenas</h3><p id="guide">Use a chave exibida no terminal do servidor.</p><input type="password" id="secret" placeholder="Chave do administrador" autocomplete="off"><button>Entrar</button> <button type="button" id="cancel">Cancelar</button></form></dialog>
+<dialog id="mouse" aria-labelledby="settingsTitle"><form method="dialog">
+<div class="viewTitle"><h3 id="settingsTitle">Ajustes</h3><small id="viewState"></small></div>
+<div class="settingsTabs" role="tablist" aria-label="Ajustes">
+<button type="button" role="tab" id="viewTab" aria-controls="viewPanel" aria-selected="true">Mira e visão</button>
+<button type="button" role="tab" id="knifeTab" aria-controls="knifePanel" aria-selected="false">Facas</button>
+</div>
+<div id="viewPanel" role="tabpanel" aria-labelledby="viewTab">
+<fieldset><legend>Mouse</legend>
+<label for="sense">Sensibilidade <b id="senseVal"></b></label><input type="range" id="sense" min=".1" max="4" step=".01">
+<label for="scoped">Com mira (scope) <b id="scopeVal"></b></label><input type="range" id="scoped" min=".1" max="2" step=".01">
+</fieldset>
+<fieldset><legend>Campo de visão</legend>
+<label for="fov">FOV geral <b id="fovVal"></b></label><input type="range" id="fov" min="50" max="110" step="1">
+</fieldset>
+<fieldset><legend>Posição da arma</legend>
+<label for="weaponZ">Distância <b id="weaponZVal"></b></label><input type="range" id="weaponZ" min="-10" max="16" step="1">
+<label for="weaponX">Esquerda / direita <b id="weaponXVal"></b></label><input type="range" id="weaponX" min="-30" max="25" step="1">
+<label for="weaponY">Baixo / cima <b id="weaponYVal"></b></label><input type="range" id="weaponY" min="-18" max="28" step="1">
+</fieldset>
+<details id="av"><summary>Som, mira e desempenho</summary>
+<label>Volume <input id="masterVol" type="range" min="0" max="100" value="85"></label>
+<label>Cor da mira <input type="color" id="aimColor" value="#beff65"></label>
+<label>Tamanho da mira <input type="range" id="aimSize" min="60" max="200" value="100"></label>
+<label>Escala de renderização <input type="range" id="scale3d" min="50" max="100" step="5" value="100"></label>
+<label>Sombras <input type="checkbox" id="shadows" checked></label></details>
+<p id="viewHelp"></p>
+</div>
+<div id="knifePanel" role="tabpanel" aria-labelledby="knifeTab" hidden>
+<div id="blades" role="group" aria-label="Escolha sua faca"></div>
+<label for="finish">Acabamento</label>
+<select id="finish"><option>Original</option><option>Aurora</option><option>Magma</option><option>Glacial</option></select>
+<p id="knifeHelp">A escolha fica salva. Pressione 3 na partida para sacar a faca.</p>
+</div>
+<div class="viewActions"><button type="button" id="defaults">Restaurar padrão</button><button id="resume">Concluir</button></div>
+</form></dialog>
+<dialog id="keys"><form method="dialog"><h3>Controles do duelo</h3><p>WASD · movimento &nbsp; / &nbsp; Shift · andar devagar<br>C ou Ctrl com captura de teclado · agachar &nbsp; / &nbsp; Espaço · pular<br>Mouse · mirar &nbsp; / &nbsp; Esquerdo · atirar<br>Glock-18 · direito alterna tiro individual e rajada &nbsp; / &nbsp; R · recarregar<br>AWP · clique direito para mirar, ampliar e fechar. Atirar fecha a luneta.<br>1 · Principal &nbsp; / &nbsp; 2 · Pistola &nbsp; / &nbsp; 3 · Faca<br>E · pegar &nbsp; / &nbsp; G · soltar &nbsp; / &nbsp; F · inspecionar<br>T · alternar inimigo imortal, alvos e arena vazia no Freeplay<br>M · ajustes e facas<br>V · câmera &nbsp; / &nbsp; Esc · sair do duelo</p><p>Se o navegador não permitir a captura, use C para agachar enquanto anda. Vence quem ganhar cinco rodadas. Pare antes de disparar para reduzir a dispersão.</p><button>Fechar</button></form></dialog>
+<pre id="stats" hidden></pre><section id="match" hidden><div id="vest"></div>
+<div id="awpScope" hidden aria-hidden="true"><div class="lens"><i></i><i></i></div></div>
+<div id="viewKey"><kbd>M</kbd> Ajustes</div>
+<div id="keyWarning" hidden>Use C para agachar · Ctrl+W pode fechar a aba</div>
+<div id="radarBox"><canvas id="radar" width="360" height="360"></canvas><span id="zoneName"></span></div>
+<div id="score"></div><div id="roundProgress"></div><div id="roundTime"></div>
+<div id="teamSeal"><img id="teamMark" alt=""><img id="killMark" hidden alt=""></div>
+<div id="loadout"></div><div id="health"></div><div id="ammo"></div><div id="feed"></div><div id="pickup" hidden></div><div id="blood"></div><div id="result"></div><div id="hint">Clique para capturar o mouse</div>
+</section>
+<div id="tip" hidden></div><div id="cross" hidden>+</div>
+<script src="config.js"></script><script src="editor.js"></script></html>
+
+
+
+
+
+
+
+
+

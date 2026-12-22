@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.netlify/
+.env
+.env.*
+!.env.example
+data/
+arena[0-2].json*
+*.zip
+*.log
+/editor.js
+/*.png
+/ASSET_REGISTRY.json
+/benchmark*.json
+/exceptions.txt

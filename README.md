@@ -1,0 +1,73 @@
+# Clutch Score
+
+Arena 3D com Three.js, simulação compartilhada entre cliente e servidor e salas WebSocket. Use Node.js 22 ou superior. A versão testada foi a 24.
+
+## Desenvolvimento
+
+Na primeira execução em uma pasta nova, instale as dependências com `npm ci`. Depois, execute na raiz do projeto
+
+```sh
+npm run dev
+```
+
+Abra [o jogo local](http://127.0.0.1:3080). Em PowerShell, se a execução de scripts estiver bloqueada, use `npm.cmd run dev`.
+
+O navegador recarrega após mudanças no cliente, no HTML e no CSS. Alterar o servidor ou a simulação reinicia o processo e encerra as salas em memória. Encerre com Ctrl+C. Edite `main.js`, `sim.cjs` e os demais arquivos de origem. O build gera `editor.js`.
+
+Para configurar porta, endereço ou chave de administração, copie `.env.example` para `.env` e reinicie. Sem `ADMIN_KEY`, o modo de desenvolvimento imprime uma chave temporária no terminal. Na rede local, use `Iniciar-LAN.cmd` após o build.
+
+## Testes
+
+- `npm test` testa simulação, interface e multiplayer em duas janelas do Edge. Requer o Microsoft Edge instalado.
+- `npm run test:deploy` compila e testa o servidor empacotado sem depender de uma instalação de módulos na pasta de destino.
+
+## Produção
+
+```sh
+npm ci --include=dev
+npm run build
+node dist/server.cjs
+```
+
+O build também atualiza a versão offline na raiz. O comando `npm start` na raiz usa o servidor local e o último cliente compilado. Para conferir o mesmo pacote que irá para produção, rode `node dist/server.cjs` ou execute `npm start` dentro de `dist`.
+
+### GitHub, Netlify, Render e Firebase
+
+A Netlify publica somente `dist/site` (HTML, CSS, cliente compilado, configuração e licenças); testes, ferramentas, servidor, arquivos privados e dados locais ficam fora do site. O WebSocket e a simulação autoritativa precisam de um processo Node persistente, por isso o backend acompanha o blueprint `render.yaml`. As salas existem em memória e terminam se o processo reiniciar. Configure uma única instância do backend.
+
+1. Crie um projeto Firebase, habilite o Firestore e gere uma chave de conta de serviço. A chave privada é usada somente pelo backend. Não use nem publique credenciais de serviço no GitHub, Netlify ou no cliente.
+2. No Render, crie o serviço pelo blueprint deste repositório. Defina `FIREBASE_SERVICE_ACCOUNT` com o JSON da conta de serviço como segredo. `SESSION_SECRET` deve ter ao menos 32 caracteres aleatórios. Depois de criado, configure `PUBLIC_ORIGIN` com a origem HTTPS do serviço Render, sem barra final. `FRONTEND_ORIGIN` já aponta para `https://clutch-score.netlify.app`.
+3. Na Netlify, importe o repositório e use o `netlify.toml`. Defina `CLUTCH_SERVER_URL` como a origem HTTPS do serviço Render, sem barra final, e faça um novo deploy. O build recusa publicar se essa URL estiver ausente.
+4. O login usa Steam OpenID e retorna à origem Netlify. Não é necessário Steam App ID. O Steam ID da conta e a data do último login são gravados no Firestore; o backend emite uma sessão temporária de sete dias para o multiplayer.
+5. Se mudar o domínio do site, atualize `FRONTEND_ORIGIN` no Render e faça novo deploy da Netlify. Se mudar o domínio do servidor, atualize `PUBLIC_ORIGIN` no Render e `CLUTCH_SERVER_URL` na Netlify.
+
+O Node deve ser 22 ou superior (o deploy usa Node 24). O servidor escuta em `PORT`, aceita HTTP e WebSocket na mesma porta e expõe `GET /healthz`. `PUBLIC_ORIGIN` é a origem pública do backend; `FRONTEND_ORIGIN` é a origem permitida para o navegador. `ADMIN_KEY` é opcional e habilita o editor de mapas.
+
+Os modelos e ícones extraídos de recursos locais continuam privados e não são enviados ao GitHub nem publicados em `dist/site`. Para jogar a versão hospedada, cada jogador precisa selecionar seu próprio pacote local de modelos na tela inicial. Não inclua VPKs, `data/assets-locais`, arquivos `.env` ou chaves de serviço no deploy.
+
+## Recursos locais e controles
+
+Para usar os modelos e sons fornecidos em `data/assets-locais`, execute `npm.cmd run dev` na raiz e entre em http://127.0.0.1:3080. O servidor disponibiliza os arquivos privados somente para o navegador do próprio computador.
+
+O comando `npm.cmd run build` gera `data/assets-locais/offline-models.js` quando as fontes locais estão disponíveis. O HTML aberto diretamente na raiz carrega esse arquivo automaticamente. Em outro computador ou na versão de `dist`, selecione uma cópia local desse arquivo na tela inicial para habilitar o jogo. A leitura acontece no navegador do jogador. O pacote de modelos e ícones fica fora de `dist`. O áudio e os efeitos locais continuam dependentes do servidor de desenvolvimento ou do servidor da raiz.
+
+Pressione **M** na partida para abrir **Ajustes**. Na aba **Facas**, escolha Karambit, Butterfly ou Baioneta e um acabamento. A seleção aparece na prévia e fica salva no navegador. Pressione **3** para sacar a faca durante a partida.
+
+Na aba **Mira e visão**, arraste sobre a arena com o botão esquerdo para testar a sensibilidade normal ou com o direito para testar a mira com zoom. Pressione M de novo ou clique em **Voltar ao jogo** para retomar a câmera anterior. O treino e a partida contra o bot pausam durante os ajustes. O duelo online continua.
+
+O **FOV geral** vai de 50° a 110° e começa em 74°. Ele controla a perspectiva do cenário, das mãos e da arma. Ajuste a distância, a posição lateral e a altura em centímetros. O cano acompanha o ponto da mira enquanto você reposiciona as mãos. Todas as mudanças ficam salvas no navegador. Use `[` e `]` para ajustes rápidos de sensibilidade.
+
+Com a AWP, clique com o botão direito para abrir a luneta. O segundo clique aumenta o zoom e o terceiro fecha a luneta. Um disparo também fecha a luneta. Para as outras armas de fogo, segure o botão direito para aproximar a mira.
+
+Trocar de arma durante uma recarga interrompe a ação e preserva a munição anterior. Pressione R para começar outra recarga. Se o carregador estiver vazio, tentar disparar também inicia uma nova recarga.
+
+Os modelos SAS e Phoenix usam animações de rifle, pistola e faca em repouso e corrida. Na queda, a física movimenta o esqueleto do personagem a partir da última pose animada. Partes sem textura usam cores de apoio. Os sons locais cobrem disparos das cinco armas do CS2, golpe de faca, passos e parte das ações de saque e recarga. Os efeitos sintetizados cobrem as ações restantes e o período de carregamento.
+
+
+A Desert Eagle e a faca formam o equipamento inicial. Cada lado recebe AK-47, M4A4, M4A1-S, AWP e Desert Eagle no piso. Pressione E para pegar e V para alternar a câmera. No servidor local, os modelos do chão e da terceira pessoa usam a geometria dos arquivos GLB fornecidos.
+
+O renderizador lê as definições locais de rastro VPCF de pistola, fuzil e sniper e usa as texturas spark e sparks (sequência 4). A adaptação cobre o movimento, a cor, as duas camadas de rastro e o desvanecimento. Efeitos secundários específicos da Source 2, como a fumaça da AWP, ficam de fora. Sem os arquivos, os rastros ficam desativados.
+
+Os impactos usam amostras de concreto, madeira, metal ou corpo. O som de acerto na cabeça acompanha o capacete do SAS e a balaclava do Phoenix. Essa escolha é sonora e não altera o dano.
+
+Execute `node local-assets-test.cjs` com os recursos locais para validar os modelos, o áudio e as duas camadas dos rastros em primeira e terceira pessoa. Execute `node view-test.cjs` para verificar os ajustes de câmera e sensibilidade dentro da partida.

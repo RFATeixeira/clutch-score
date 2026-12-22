@@ -1,0 +1,11 @@
+<!doctype html><meta charset=utf-8><link rel="icon" href="data:,"><title>Clutch Score | Labs</title>
+<style>
+body{margin:0;background:#19232b;color:#eef5fa;font:15px system-ui;display:grid;grid-template-columns:310px auto}aside{padding:20px;background:#0e171e;height:100vh;box-sizing:border-box;overflow:auto}h2{font-style:italic}b{color:#ceff52}select,button{color:white;background:#263946;border:1px solid #42545e;border-radius:4px;padding:9px;width:100%;margin:5px 0}button{background:#ceff52;color:#101820;font-weight:700}pre{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}main{position:relative;overflow:hidden}[hidden]{display:none!important}canvas:not([hidden]){display:block}#tex{max-width:100%}label{display:block;margin:8px 0}
+</style>
+<aside><h2>CLUTCH <b>/ LABS</b></h2>
+<select id="mode"><option>Asset</option><option>Viewmodel</option><option>Movement</option><option>Weapon</option><option>Character</option><option>Map</option></select>
+<select id="asset"></select><select id="clip"></select>
+<label><input type="checkbox" id="bones">Esqueleto</label>
+<label><input type="checkbox" id="wire">Malha</label>
+<label><input type="checkbox" id="coll">Colisores e spawns</label>
+<button id="run">Executar</button><pre id="info"></pre><select id="mat"></select><canvas id="tex" width="240" height="160"></canvas><pre id="deps"></pre></aside><main></main><script src="/lab.js"></script>
