@@ -45,7 +45,7 @@ async function client(index){
  assert.match((await next(duplicate,m=>m.error)).error,/própria sala/)
  duplicate.terminate()
  const started=Promise.all([a,b].map(s=>next(s,m=>m.start)))
- send(b,{join:code,token:b.token})
+ send(b,{join:code})
  const [left,right]=await started
  assert.deepEqual([left.i,right.i,left.index,left.rounds],[0,1,3,5])
  send(a,{ready:true,f:0,r:0,yaw:-Math.PI/2,pitch:0,fire:true})

@@ -46,6 +46,8 @@ O Node deve ser 22 ou superior (o deploy usa Node 24). O servidor escuta em `POR
 
 O jogo hospedado carrega os modelos, animações, ícones, sons, texturas e efeitos usados a partir de `web-assets/`. Essa pasta contém apenas a allowlist mantida em `online-assets.cjs`, sincronizada de `data/assets-locais` pelo comando acima. Os VPKs e o pacote privado completo continuam fora do Git e de `dist/site`; não inclua arquivos `.env` nem chaves de serviço.
 
+Visitantes podem entrar em uma sala de amigo informando o código, sem login Steam. Somente criar a sala exige uma sessão Steam válida; o servidor continua validando tokens quando o jogador autenticado os envia.
+
 ## Recursos locais e controles
 
 Para usar os modelos e sons fornecidos em `data/assets-locais`, execute `npm.cmd run dev` na raiz e entre em http://127.0.0.1:3080. O servidor disponibiliza os arquivos privados somente para o navegador do próprio computador.

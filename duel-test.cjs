@@ -136,7 +136,7 @@ for(const rounds of [0,2]){
  tick({gun:12})
  for(let i=0;i<200;i++)tick({})
  assert.equal(p.reload,0)
- assert.equal(p.ammo[12],rounds)
+ assert.equal(p.ammo[12],rounds===0?5:rounds)
  assert.equal(p.ammo[11],4)
  tick({reload:true})
  for(let i=0;i<190;i++)tick({})

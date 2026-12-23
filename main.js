@@ -268,7 +268,7 @@ let dropTap=false,useTap=false,feedTime=0,localBlocks=[],isLan=false
 const original=state(),serverBase=(window.CLUTCH_SERVER_URL||location.origin).replace(/\/+$/,''),api=path=>serverBase+path,online=['http:','https:'].includes(location.protocol),arenas=sim.names.map((_,i)=>sim.arena(i))
 let steamUser=null,authReady=false,steamLoginBusy=!!steamCallbackCode,steamExchangeSucceeded=false,steamExchangePromise=null,resolveAuthReady
 const authStateReady=new Promise(resolve=>resolveAuthReady=resolve)
-let secondary=false,tapped=false,editing=false,index=0,adminToken='',socket=null,connectionPending=false,connectionGeneration=0,match=null,me=0,third=false,yaw=0,pitch=0,gun=0,firing=false,zoom=0,hurtTime=0,round=0,acc=0,audio
+let secondary=false,tapped=false,editing=false,index=0,adminToken='',socket=null,connectionPending=false,connectionRequiresSteam=false,connectionGeneration=0,match=null,me=0,third=false,yaw=0,pitch=0,gun=0,firing=false,zoom=0,hurtTime=0,round=0,acc=0,audio
 const keys=new Set(),menuCam=new T.PerspectiveCamera(38,1,.03,100)
 const ui=(id,visible)=>$(id).hidden=!visible
 const text=(id,str)=>{if($(id).textContent!==str)$(id).textContent=str}
@@ -602,11 +602,12 @@ function menu(){
 }
 function syncAccount(){
  const loggedIn=authReady&&!!auth.currentUser,canPlay=loggedIn&&!!steamUser
- text('steamState',!authReady?'Verificando sessão…':canPlay?'Steam conectado. Salas online liberadas.':
-   loggedIn?'A conta atual não é Steam. Saia dela antes de conectar sua conta Steam.':'Entre com Steam para criar ou entrar em salas online.')
+ text('steamState',!authReady?'Verificando sessão…':canPlay?'Steam conectado. Você pode criar ou entrar em salas.':
+   'Visitante: pode entrar em sala com código; Steam é necessária para criar uma sala.')
  text('steamLabel',steamLoginBusy?'Conectando…':'Entrar com Steam')
  $('steam').disabled=steamLoginBusy
- $('create').disabled=$('join').disabled=!canPlay
+ $('create').disabled=!canPlay
+ $('join').disabled=false
  $('logout').hidden=!loggedIn
  $('loginLogout').hidden=!loggedIn
 }
@@ -628,7 +629,7 @@ onAuthStateChanged(auth,user=>{
  authReady=true
  resolveAuthReady()
  syncAccount()
- if(!user&&!playing&&(socket||connectionPending))disconnect()
+ if(!user&&connectionRequiresSteam&&!playing&&(socket||connectionPending))disconnect()
  if(steamUser){
    if(firstFrameReady&&(!steamCallbackCode||steamExchangeSucceeded))lobby(true)
    ensurePlayerProfile(steamUser).catch(error=>{
@@ -854,6 +855,7 @@ function start(id=0,free=false,roundLimit=5){
 }
 function disconnect(){
  connectionGeneration++;connectionPending=false
+ connectionRequiresSteam=false
  let s=socket;socket=null;s?.close();text('net','');$('free').disabled=$('solo').disabled=$('admin').disabled=false
 }
 function leave(){
@@ -875,20 +877,22 @@ async function connect(create,roundLimit=5){
  if(!online){text('net','Para jogar em rede, execute Iniciar-LAN.cmd e use o endereço do servidor.');return}
  if(connectionPending||socket)return
  const user=auth.currentUser
- if(!authReady||!steamUser||user!==steamUser){text('net','Entre com Steam para criar ou entrar em uma sala.');return}
+ const canAuthenticate=authReady&&!!steamUser&&user===steamUser
+ if(create&&!canAuthenticate){text('net','Entre com Steam para criar uma sala.');return}
  disconnect();soundInit()
  connectionPending=true
+ connectionRequiresSteam=!!canAuthenticate
  const generation=connectionGeneration
  $('free').disabled=$('solo').disabled=$('admin').disabled=true
  let token
- try{token=await user.getIdToken()}
+ try{if(canAuthenticate)token=await user.getIdToken()}
  catch(error){
-   if(generation===connectionGeneration){connectionPending=false;$('free').disabled=$('solo').disabled=$('admin').disabled=false}
+   if(generation===connectionGeneration){connectionPending=false;connectionRequiresSteam=false;$('free').disabled=$('solo').disabled=$('admin').disabled=false}
    console.warn('Firebase ID token request failed:',error.code||error.name||'unknown')
    text('net','Não foi possível validar a sessão Steam. Tente entrar novamente.')
    return
  }
- if(generation!==connectionGeneration||auth.currentUser!==user){
+ if(generation!==connectionGeneration||canAuthenticate&&auth.currentUser!==user){
    if(generation===connectionGeneration){connectionPending=false;$('free').disabled=$('solo').disabled=$('admin').disabled=false}
    text('net','A sessão Steam mudou. Tente novamente.')
    return
@@ -897,9 +901,10 @@ async function connect(create,roundLimit=5){
  const endpoint=new URL(serverBase)
  endpoint.protocol=endpoint.protocol==='https:'?'wss:':'ws:'
  let s=socket=new WebSocket(endpoint)
- s.onopen=()=>s.send(JSON.stringify(create?
+ const request=create?
    {create:true,map:index,rounds:roundLimit,token}:
-   {join:$('code').value.toUpperCase().trim(),token}))
+   {join:$('code').value.toUpperCase().trim(),token}
+ s.onopen=()=>s.send(JSON.stringify(request))
  s.onmessage=e=>{
  if(s!==socket)return
  let m=JSON.parse(e.data)

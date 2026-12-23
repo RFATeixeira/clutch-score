@@ -203,6 +203,8 @@ function nearest(g,p,yaw=p.yaw,pitch=p.pitch){
  return best
 }
 function draw(p,id){
+ const current=guns[p.gun]
+ if(p.reload>0&&current.cap&&p.reload<=current.reload*.1)p.ammo[p.gun]=current.cap
  p.gun=id
  p.reload=p.heat=p.burst=p.rise=p.drift=p.pistolKick=p.remaining=0
  p.autoReload=false
@@ -329,7 +331,7 @@ function step(g,inputs,dt){
  if(p.reload>0){p.reload=Math.max(0,p.reload-dt);if(!p.reload)p.ammo[p.gun]=w.cap;continue}
  if(switched)continue
  if(w.burstMode&&c.secondary&&!p.remaining)p.burstOn=!p.burstOn
- if(!p.remaining&&(c.reload||p.autoReload||c.fire&&!p.ammo[p.gun])&&p.ammo[p.gun]<w.cap){
+ if(!p.remaining&&(c.reload||p.autoReload||w.cap&&p.ammo[p.gun]===0)&&p.ammo[p.gun]<w.cap){
    p.autoReload=false;p.reload=w.reload;continue
  }
  const burst=w.burstMode&&p.burstOn

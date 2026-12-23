@@ -8,7 +8,9 @@
 - model-source.js resolve URLs para assets locais, para a seleção pública em `/web-assets/` ou para o pacote offline. `online-assets.cjs` é a allowlist; `sync-online-assets.cjs` copia essa seleção de `data/assets-locais` para `web-assets/`. `build.cjs` publica somente a allowlist em `dist/site/web-assets`; `server.cjs` serve a pasta no modo hospedado. `offline-models.cjs` continua produzindo o pacote privado.
 - Os arquivos *-test.cjs executam validações em Node e Edge. Não alterar editor.js manualmente.
 
-Instalação com npm ci. Execute npm run build e npm start. Abra http://127.0.0.1:3080 em dois clientes. O multiplayer pede login Steam, criação de sala com 5, 10, 13 ou 16 rounds e código para o segundo jogador. A partida permanece no jogo até o limite total de rounds; sair antes encerra por desistência. npm run dev ativa atualização local.
+Instalação com npm ci. Execute npm run build e npm start. Abra http://127.0.0.1:3080 em dois clientes. Criar uma sala exige login Steam; um visitante pode entrar com o código do amigo. A criação permite 5, 10, 13 ou 16 rounds. A partida permanece no jogo até o limite total de rounds; sair antes encerra por desistência. npm run dev ativa atualização local.
+
+Armas com carregador vazio iniciam recarga automaticamente. Trocar de arma cancela a recarga parcial; com 90% do tempo decorrido, a munição é confirmada como cheia antes da troca.
 
 ## Publicação
 

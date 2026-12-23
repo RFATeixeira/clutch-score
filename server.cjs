@@ -123,25 +123,30 @@ ws.on('connection',(s,req)=>{
  if(room&&Number.isFinite(c.ping))return send(s,{pong:c.ping})
  if(!room){
  if(authPending){send(s,{error:'Aguarde a validação da sessão.'});return}
- authPending=true
  let user
- try{user=await verifyFirebaseIdToken(c.token,firebaseProjectId,firebaseTestCertsUrl)}
- catch(error){
-   console.warn('Firebase token verification unavailable:',error.message)
-   send(s,{error:'A autenticação está temporariamente indisponível.'})
-   return
- }finally{authPending=false}
- if(s.readyState!==1)return
- if(!user){send(s,{error:'Entre com Steam para criar ou entrar em uma sala.'});return}
- if(c.create&&[0,1,2,3].includes(c.map)){
+ if(c.token!==undefined){
+   if(typeof c.token!=='string'||!c.token){send(s,{error:'Sessão inválida. Entre novamente com Steam.'});return}
+   authPending=true
+   try{user=await verifyFirebaseIdToken(c.token,firebaseProjectId,firebaseTestCertsUrl)}
+   catch(error){
+     console.warn('Firebase token verification unavailable:',error.message)
+     send(s,{error:'A autenticação está temporariamente indisponível.'})
+     return
+   }finally{authPending=false}
+   if(s.readyState!==1)return
+   if(!user){send(s,{error:'Sessão inválida. Entre novamente com Steam.'});return}
+ }
+ if(c.create){
+ if(!user){send(s,{error:'Entre com Steam para criar uma sala.'});return}
+ if(![0,1,2,3].includes(c.map)){send(s,{error:'Arena inválida.'});return}
  if(!roomRounds.includes(c.rounds)){send(s,{error:'Escolha 5, 10, 13 ou 16 rounds.'});return}
  let code;do{code=crypto.randomBytes(3).toString('hex').toUpperCase()}while(rooms.has(code))
  room={code,map:c.map,rounds:c.rounds,users:[user.steamId],sockets:[s],inputs:[{},{}]};id=0;rooms.set(code,room);send(s,{code,rounds:room.rounds})
- }else{
+ }else if(typeof c.join==='string'){
  room=rooms.get(c.join)
- if(!room||room.sockets.length!==1||room.users[0]===user.steamId){room=null;send(s,{error:'Sala inexistente, cheia ou sua própria sala.'});return}
+ if(!room||room.sockets.length!==1||user&&room.users[0]===user.steamId){room=null;send(s,{error:'Sala inexistente, cheia ou sua própria sala.'});return}
  id=1;room.sockets.push(s)
- room.users.push(user.steamId)
+ room.users.push(user?.steamId??null)
  const map=maps[room.map],g=room.g=sim.game(map,false,room.rounds)
  room.sockets.forEach((client,i)=>send(client,{start:true,i,map,index:room.map,rounds:room.rounds}))
  // Windows timers can wake late. Account for elapsed time, keeping 60 Hz steps.
@@ -165,7 +170,7 @@ ws.on('connection',(s,req)=>{
 
  }
  },8)
- }
+ }else send(s,{error:'Ação de sala inválida.'})
  }else if(room.g&&Number.isFinite(c.yaw)&&Number.isFinite(c.pitch)){
  if(![c.f,c.r,c.pitch,c.yaw].every(Number.isFinite)||Math.abs(c.pitch)>1.6||Math.abs(c.yaw)>1e7)return
  const previous=room.inputs[id]

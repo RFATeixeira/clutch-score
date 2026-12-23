@@ -21,7 +21,7 @@ Os dados importados governam o tempo de saque e as capacidades de zoom e rajada.
 
 O cliente estático fica em `dist/site`; `netlify.toml` publica somente esse diretório. O Worker Cloudflare já existente é o único backend de autenticação. O cliente usa PKCE, Firebase Auth e Firestore; o servidor de salas valida Firebase ID tokens por certificados públicos, sem Firebase Admin ou segredo de serviço.
 
-As salas exigem Firebase ID token, têm pré-sala com 5, 10, 13 ou 16 rounds e ficam numa tela de espera até o segundo jogador entrar. O servidor controla o total de rounds e o fim de partida; Esc não devolve um jogador de uma sala ativa ao lobby, e desconexão durante jogo conta como desistência para o adversário.
+Criar uma sala exige Steam/Firebase ID token; visitante pode entrar em uma sala existente pelo código sem token. As salas têm pré-sala com 5, 10, 13 ou 16 rounds e ficam numa tela de espera até o segundo jogador entrar. O servidor controla o total de rounds e o fim de partida; Esc não devolve um jogador de uma sala ativa ao lobby, e desconexão durante jogo conta como desistência para o adversário.
 
 Integração implementada nos fontes. Antes de declarar o deploy real validado, publicar `firestore.rules`, atualizar o servidor de salas com `FRONTEND_ORIGIN` e `FIREBASE_PROJECT_ID`, configurar `CLUTCH_SERVER_URL` na Netlify e testar o fluxo com uma conta Steam real. Não foi feita chamada ao Worker nem login real neste ambiente.
 
@@ -30,3 +30,9 @@ Verificação local em Node 24.22.1: `npm run build`, `npm test` e `node deploy-
 ## Assets públicos selecionados
 
 `online-assets.cjs` define a seleção necessária ao jogo hospedado. `sync-online-assets.cjs` copia somente esses caminhos de `data/assets-locais` para `web-assets/`; o build inclui a allowlist em `dist/site/web-assets` sem publicar o pacote completo. O cliente resolve modelos, sons, partículas e texturas para a pasta pública, e o servidor Node a serve em `/web-assets/`. A seleção medida contém 159 arquivos (186.348.987 bytes). `npm run build`, `npm test` e `node deploy-test.cjs` passaram; Edge carregou o jogo compilado em host HTTPS simulado, com 112 assets públicos únicos, nenhum caminho privado e nenhum erro JavaScript. Após o push, Edge confirmou no domínio Netlify o editor atualizado e o seletor offline oculto; o SVG público respondeu com sucesso.
+
+## Visitantes e recarga
+
+Visitantes agora entram em salas existentes somente com o código; o servidor exige identidade Steam para criá-las. Armas com carregador vazio iniciam recarga automática. Trocar interrompe uma recarga parcial, mas, após 90% do tempo, confirma o carregador cheio. `firemode-test.cjs`, `keyboard-test.cjs`, `net-test.cjs` e `duel-test.cjs` cobrem essas regras.
+
+Inspeção visual em Edge não reproduziu falha de materiais: AK-47, M4A4 e AWP renderizam, e o padrão Aurora da faca aparece. O jogo só oferece seleção de acabamentos de faca; skins selecionáveis de armas de fogo não existem. Se a queixa é sobre uma arma/ângulo específico, ainda é necessária essa identificação para reproduzir.

@@ -36,4 +36,37 @@ for(const count of [1,2,3,20]){
  assert.deepEqual(shots,[0,3,6].slice(0,count))
  assert.equal(p.ammo[13],Math.max(count-3,0))
 }
-console.log('Deploy, burst, interrupt and partial magazine OK')
+const tick=(g,c={})=>sim.step(g,[c,{}],1/60)
+function emptyGun(){
+ const g=sim.game(sim.arena(0),true),p=g.players[0]
+ p.gun=8;p.kit[0]=8;p.delay=0;p.ammo[8]=1
+ return [g,p]
+}
+{
+ const [g,p]=emptyGun()
+ tick(g,{fire:true})
+ assert.equal(p.ammo[8],0)
+ tick(g)
+ assert.equal(p.reload,sim.guns[8].reload)
+ for(let i=0;i<Math.ceil(sim.guns[8].reload*60)+2;i++)tick(g)
+ assert.equal(p.ammo[8],sim.guns[8].cap)
+}
+{
+ const [g,p]=emptyGun()
+ p.ammo[8]=2;p.reload=sim.guns[8].reload
+ for(let i=0;i<Math.floor(sim.guns[8].reload*60*.9);i++)tick(g)
+ tick(g,{gun:11})
+ assert.equal(p.gun,11)
+ assert.equal(p.ammo[8],2)
+ assert.equal(p.reload,0)
+}
+{
+ const [g,p]=emptyGun()
+ p.ammo[8]=2;p.reload=sim.guns[8].reload
+ for(let i=0;i<Math.ceil(sim.guns[8].reload*60*.9);i++)tick(g)
+ tick(g,{gun:11})
+ assert.equal(p.gun,11)
+ assert.equal(p.ammo[8],sim.guns[8].cap)
+ assert.equal(p.reload,0)
+}
+console.log('Deploy, burst, interrupt, auto-reload and 90% reload commit OK')

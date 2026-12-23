@@ -12,6 +12,8 @@ async function run(){
      await page.goto(pathToFileURL(__dirname+'/index.html').href)
      await page.waitForFunction(()=>!document.querySelector('#enter').disabled)
      await page.click('#enter')
+     assert.equal(await page.locator('#create').isDisabled(),true)
+     assert.equal(await page.locator('#join').isDisabled(),false)
      await page.click('#free')
      await page.waitForFunction(()=>!!document.pointerLockElement)
      if(!fallback)await page.waitForFunction(()=>document.fullscreenElement&&document.querySelector('#keyWarning').hidden)
