@@ -18,6 +18,10 @@ for(const file of ['pak01_dir.vpk','maps/3084291314_dir.vpk','aim/maps/aim_map.v
    i+=18+n
  }
 }
+function embedGlbTextures(file,outputRoot){
+ const result=require('child_process').spawnSync(process.execPath,[path.join(__dirname,'gltf-textures.cjs'),file,outputRoot],{encoding:'utf8',windowsHide:true})
+ if(result.status!==0)throw Error(result.stderr||result.stdout||'Could not embed GLB textures: '+file)
+}
 const [cmd,query='']=process.argv.slice(2)
 if(cmd==='find'){
  let n=0
@@ -29,12 +33,20 @@ if(cmd==='convert'){
  if(!r?.available||!query.endsWith('_c')||query.includes('..'))throw Error('Unavailable resource '+query)
  const out=cache+r.crc+'-'+path.basename(query)
  const result=out+'/files.json'
- if(fs.existsSync(result)&&JSON.parse(fs.readFileSync(result)).every(([f,h])=>fs.existsSync(f)&&hash(fs.readFileSync(f))===h)){console.log(result);process.exit()}
+ if(fs.existsSync(result)){
+   const cached=JSON.parse(fs.readFileSync(result))
+   if(cached.every(([f,h])=>fs.existsSync(f)&&hash(fs.readFileSync(f))===h)){
+     for(const [f] of cached)if(f.endsWith('.glb'))embedGlbTextures(f,out)
+     fs.writeFileSync(result,JSON.stringify(cached.map(([f])=>[f,hash(fs.readFileSync(f))])))
+     console.log(result);process.exit()
+   }
+ }
  fs.mkdirSync(out,{recursive:true})
  const run=require('child_process').spawnSync(root+'vrf/Source2Viewer-CLI.exe',['-i',root+r.file,'-f',query,'-o',out,'-q',.../\.v(mdl|map|nmclip)_c$/.test(query)?['--gltf_export_format','glb','--gltf_export_materials']:['-d']],{encoding:'utf8',windowsHide:true})
  fs.writeFileSync(out+'/report.log',run.stdout+'\n'+run.stderr)
  const outputs=fs.readdirSync(out,{recursive:true}).filter(f=>!['report.log','files.json'].includes(f)&&fs.statSync(out+'/'+f).isFile()).map(f=>out+'/'+f)
  if(run.status||!outputs.length||/Exception|failed to process/.test(run.stderr))throw Error(out+'/report.log')
+ for(const file of outputs)if(file.endsWith('.glb'))embedGlbTextures(file,out)
  fs.writeFileSync(result,JSON.stringify(outputs.map(f=>[f,hash(fs.readFileSync(f))])))
  console.log(result);process.exit()
 }

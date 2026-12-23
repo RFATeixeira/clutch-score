@@ -1,4 +1,13 @@
-﻿const {chromium}=require('playwright'),{pathToFileURL}=require('url'),assert=require('node:assert/strict')
+﻿const {chromium}=require('playwright'),{pathToFileURL}=require('url'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path')
+for(const name of ['weapon_rif_ak47.glb','weapon_rif_ak47_mag.glb','weapon_snip_awp.glb','weapon_snip_awp_mag.glb','weapon_pist_deagle.glb','weapon_pist_deagle_mag.glb','weapon_rif_m4a1_silencer.glb','weapon_rif_m4a1_silencer_mag.glb','weapon_rif_m4a4.glb','weapon_rif_m4a4_mag.glb']){
+ const bytes=fs.readFileSync(path.join(process.cwd(),'web-assets','local',name))
+ assert.equal(bytes.toString('ascii',0,4),'glTF',name+' must be a GLB')
+ assert.equal(bytes.readUInt32LE(8),bytes.length,name+' GLB length must be valid')
+ const doc=JSON.parse(bytes.toString('utf8',20,20+bytes.readUInt32LE(12)))
+ assert(doc.materials.some(material=>material.pbrMetallicRoughness?.baseColorTexture),name+' must include a base-color map')
+ assert(doc.images.length&&doc.images.every(image=>image.mimeType==='image/webp'&&Number.isInteger(image.bufferView)&&!image.uri),name+' textures must be embedded WebP')
+ assert(doc.extensionsRequired?.includes('EXT_texture_webp'),name+' must declare WebP support')
+}
 ;(async()=>{
  const b=await chromium.launch({channel:'msedge',args:['--enable-unsafe-swiftshader']})
  try{
